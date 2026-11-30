@@ -354,6 +354,8 @@ func _autotest(delta: float) -> void:
 	at_t += delta
 	if OS.get_environment("VORTICE_QUICK") != "" and not at.has("quick"):
 		at.quick = true
+		if OS.get_environment("VORTICE_FAST") != "":
+			Engine.time_scale = 5.0
 		for k in ["s1", "s2", "m", "s3", "w", "s4", "walk", "s5", "d"]:
 			at[k] = 0.0
 		G.save.seen_rules = true
@@ -381,33 +383,30 @@ func _autotest(delta: float) -> void:
 			add_child(dc)
 		if duel.state == "pick" and at.has("s6") and duel.rounds == 1 and at_t - at.s6 > 0.2 and at_t - at.s6 < 1.6:
 			duel.seats[0].hover = 1
+			duel.rules_panel.visible = false
+			duel._update_preview()
 		if _once("s6b", at.has("s6") and at_t - at.s6 > 1.0): _shot("06b_hover")
 		if duel.state == "pick" and at.has("s6") and at_t - at.s6 > 1.8:
 			if not at.has("p%d" % duel.rounds):
 				at["p%d" % duel.rounds] = at_t
 				duel._play(0)
-		if at.has("p1"):
-			var pt = at_t - at.p1
-			for spec in [[0.18, "07_reach"], [0.45, "08_carry"], [0.8, "09_place"], [1.6, "11_rivals"], [2.6, "12_flip"], [5.0, "14_count"], [9.5, "16_draw"]]:
-				if _once(spec[1], pt > spec[0]): _shot(spec[1])
-			for spec in [[0.5, "10_side_carry"], [2.75, "13_side_flip"], [9.8, "17_side_draw"]]:
-				if _once(spec[1], pt > spec[0]):
-					var dc: Camera3D = get_node("dbgcam")
-					var sb = duel.seats[0].body
-					var d: Vector3 = duel.seat_dirs[0]
-					var r = Vector3(-d.z, 0, d.x)
-					dc.global_position = sb.global_position + r * 1.0 - d * 0.5 + Vector3(0, 1.45, 0)
-					dc.look_at(sb.global_position - d * 0.45 + Vector3(0, 1.0, 0))
-					dc.current = true
-					await RenderingServer.frame_post_draw
-					await RenderingServer.frame_post_draw
-					_shot(spec[1])
-					fp.cam.current = true
+		if duel.state == "show" and duel.banner.visible and duel.rounds <= 4:
+			# a few frames of every step, so the effects can be checked
+			var stp = ["Revela", "Efeitos", "Caça", "Número"].filter(func(w): return duel.b_steps.text.contains("[color=#f0c35a]" + w))
+			var key = "b%d_%s" % [duel.rounds, stp[0] if stp.size() > 0 else "x"]
+			if not at.has(key):
+				at[key] = at_t
+			var k2 = int((at_t - at[key]) / 0.45)
+			if k2 <= 6 and not at.has(key + str(k2)):
+				at[key + str(k2)] = true
+				_shot("%s_%d" % [key, k2])
+		if duel.state == "relic" and _once("relic", true): _shot("15_relic_choice")
+		if at.has("p1") and duel.state == "pick" and duel.rounds == 2 and _once("s7", true): _shot("16_round2")
 		if duel.rounds == 3 and _once("s9", duel.state == "pick"): _shot("18_round3")
 		if duel.state == "over" and _once("s10", true): _shot("19_result")
 		if at.has("s10") and at_t - at.s10 > 1.0:
 			print("[autotest] rounds=", duel.rounds, " scores=", duel.R.players.map(func(p): return duel.R.score(p)))
 			get_tree().quit()
-	if at_t > 400.0:
+	if at_t > 2400.0:
 		print("[autotest] timeout state=", state)
 		get_tree().quit()

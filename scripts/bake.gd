@@ -61,7 +61,9 @@ func _ready() -> void:
 		var painted = "res://assets/art/%s_raw.png" % c.id
 		var art_path = "res://assets/art/%s.png" % c.id
 		var img: Image
-		if FileAccess.file_exists(painted):
+		if FileAccess.file_exists(art_path) and not OS.get_cmdline_user_args().has("--rerender") and not FileAccess.file_exists(painted):
+			img = Image.load_from_file(ProjectSettings.globalize_path(art_path))
+		elif FileAccess.file_exists(painted):
 			img = Image.load_from_file(ProjectSettings.globalize_path(painted))
 		else:
 			img = await _render_art(c)
@@ -436,6 +438,15 @@ func _compose(c: Dictionary, art: Image) -> Image:
 		cv.draw_circle(bc, 40, dark)
 		cv.draw_arc(bc, 40, 0, TAU, 48, col, 5, true)
 		_glyph(cv, c.s, bc, 24, col)
+		# the two species this card hunts, under its badge
+		var hs: Array = G.hunts_list(c.s)
+		cv.draw_colored_polygon(PackedVector2Array([bc + Vector2(-7, 46), bc + Vector2(7, 46), bc + Vector2(0, 56)]), col)
+		for k in 2:
+			var pc = bc + Vector2(-21 + k * 42, 80)
+			var hsp: Dictionary = G.SP[hs[k]]
+			cv.draw_circle(pc, 18, hsp.d)
+			cv.draw_arc(pc, 18, 0, TAU, 32, hsp.c, 3, true)
+			_glyph(cv, hs[k], pc, 10, hsp.c)
 		# name
 		var name_y = FACE_H - (120 if A else 70)
 		var ns = 44 if c.n.length() <= 14 else (38 if c.n.length() <= 17 else 33)
@@ -449,7 +460,8 @@ func _compose(c: Dictionary, art: Image) -> Image:
 			else:
 				cv.draw_rect(Rect2(ic - Vector2(26, 26), Vector2(52, 52)), Color("#2f5a9a"))
 			_ab_icon(cv, c.a, ic, 15, Color(1, 1, 1))
-			cv.draw_string(fig, Vector2(96, FACE_H - 50), A.t, HORIZONTAL_ALIGNMENT_LEFT, FACE_W - 120, 34, Color("#f2ecfa"))
+			var tfs = 34 if A.t.length() <= 16 else 28
+			cv.draw_string(fig, Vector2(96, FACE_H - 50), A.t, HORIZONTAL_ALIGNMENT_LEFT, FACE_W - 120, tfs, Color("#f2ecfa"))
 		# rarity gem
 		var rc = {"C": Color("#9a92a8"), "I": Color("#d0daf0"), "R": Color("#f0c35a"), "L": Color("#ff8de0")}[c.r]
 		var gp = Vector2(FACE_W - 40, FACE_H - 40)
@@ -546,6 +558,10 @@ static func _ab_icon(cv: Control, a: String, c: Vector2, r: float, col: Color) -
 		"aur":
 			cv.draw_arc(c, r * 0.5, 0, TAU, 24, col, 3.0, true)
 			cv.draw_arc(c, r * 0.95, 0, TAU, 24, Color(col, 0.6), 3.0, true)
+		"brj":
+			cv.draw_circle(c + Vector2(-r * 0.35, r * 0.25), r * 0.5, col)
+			cv.draw_circle(c + Vector2(r * 0.45, -r * 0.1), r * 0.36, Color(col, 0.75))
+			cv.draw_circle(c + Vector2(r * 0.05, -r * 0.7), r * 0.24, Color(col, 0.55))
 
 func _back() -> Image:
 	var vp = SubViewport.new()

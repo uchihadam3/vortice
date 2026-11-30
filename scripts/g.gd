@@ -11,20 +11,23 @@ const SP := {
 }
 const ORDER := ["hum", "vae", "oss", "mur", "pyr", "nhu"]
 
-## k: "rev" works when revealed (round icon), "fld" works while in your field (square icon)
+## k: "rev" = works when the card is revealed (round icon)
+##    "fld" = Relíquia: works while the card lies face up in your field (square icon)
+## n: name, t: short text printed on the card, d: full explanation shown when you inspect it
 const AB := {
-	"ven": {"k": "rev", "n": "Veneno", "t": "Maior rival −3"},
-	"ecl": {"k": "rev", "n": "Eclipse", "t": "Menor vence"},
-	"esp": {"k": "rev", "n": "Espelho", "t": "Copia o maior"},
-	"eco": {"k": "rev", "n": "Eco", "t": "Perdeu? Volta"},
-	"der": {"k": "rev", "n": "Derrubar", "t": "Venceu? Tira 1"},
-	"esc": {"k": "fld", "n": "Escudo", "t": "Vence empates"},
-	"dip": {"k": "fld", "n": "Diplomacia", "t": "Todos são aliados"},
-	"pri": {"k": "fld", "n": "Prisma", "t": "Domínio +4"},
-	"col": {"k": "fld", "n": "Colmeia", "t": "Ossari +1"},
-	"lad": {"k": "fld", "n": "Ladrão", "t": "Perdeu? Compra 1"},
-	"for": {"k": "fld", "n": "Forja", "t": "Pyrr +2"},
-	"aur": {"k": "fld", "n": "Aura", "t": "Rivais −1"},
+	"ven": {"k": "rev", "n": "Veneno", "t": "Maior rival −3", "d": "Ao revelar: o rival com o maior número perde 3."},
+	"ecl": {"k": "rev", "n": "Eclipse", "t": "Menor vence", "d": "Ao revelar: nesta rodada vence o MENOR número."},
+	"esp": {"k": "rev", "n": "Espelho", "t": "Copia o maior", "d": "Ao revelar: esta carta copia o maior número da mesa."},
+	"eco": {"k": "rev", "n": "Eco", "t": "Perdeu? Volta", "d": "Ao revelar: se perder, esta carta volta para a sua mão."},
+	"der": {"k": "rev", "n": "Derrubar", "t": "Venceu? Vira relíquia", "d": "Ao revelar: se vencer, uma Relíquia do rival é virada para baixo e para de funcionar."},
+	"esc": {"k": "fld", "n": "Muralha", "t": "Humanos imunes", "sp": "hum", "d": "Relíquia: suas cartas Humanas não podem ser caçadas."},
+	"dip": {"k": "fld", "n": "Diplomacia", "t": "Vence empates", "d": "Relíquia: se você empatar no número, você vence."},
+	"pri": {"k": "fld", "n": "Prisma", "t": "Seus Vael +2", "sp": "vae", "d": "Relíquia: suas cartas Vael ganham +2."},
+	"col": {"k": "fld", "n": "Colmeia", "t": "Seus Ossari +2", "sp": "oss", "d": "Relíquia: suas cartas Ossari ganham +2."},
+	"brj": {"k": "fld", "n": "Brejo", "t": "Seus Murk +2", "sp": "mur", "d": "Relíquia: suas cartas Murk ganham +2."},
+	"for": {"k": "fld", "n": "Forja", "t": "Seus Pyrr +2", "sp": "pyr", "d": "Relíquia: suas cartas Pyrr ganham +2."},
+	"lad": {"k": "fld", "n": "Ladrão", "t": "Perdeu? Compra 1", "d": "Relíquia: quando você perde uma rodada, compra 1 carta a mais."},
+	"aur": {"k": "fld", "n": "Vidência", "t": "Vê 1 carta rival", "d": "Relíquia: antes de você escolher, a carta de um rival é mostrada para você."},
 }
 
 ## Every card has its own art recipe so no two illustrations look alike.
@@ -48,7 +51,7 @@ const CARDS := [
 	{"id": "bruxa", "s": "mur", "n": "Bruxa do Brejo", "f": 5, "a": "ven", "r": "I", "skin": "#4a9a52", "cloth": "#3a1a4a", "acc": "hood", "prop": "orb", "pose": ["Spell_Simple_Shoot", 0.25], "cam": "mid", "bg": "swamp", "key": "#a0ff60"},
 	{"id": "gulo", "s": "mur", "n": "Gulo, o Mercador", "f": 4, "a": "lad", "r": "I", "skin": "#3f8f4a", "cloth": "#6a3a1c", "acc": "tophat", "prop": "gem", "pose": ["Idle_Talking", 1.4], "cam": "close", "bg": "market2", "key": "#ffd080"},
 	{"id": "trapaceiro", "s": "mur", "n": "Sapo Trapaceiro", "f": 3, "a": "eco", "r": "C", "skin": "#6fd06a", "cloth": "#d0a020", "acc": "scarf", "prop": "card", "pose": ["Jump", 1.0], "cam": "low", "bg": "fireflies", "key": "#e0ff80"},
-	{"id": "barao", "s": "mur", "n": "Barão do Lodo", "f": 7, "a": "", "r": "R", "skin": "#2e6a3a", "cloth": "#4a1a2a", "acc": "cape", "prop": "staff", "pose": ["Sitting_Talking", 1.0], "cam": "mid", "bg": "bog_throne", "key": "#c0ff90"},
+	{"id": "barao", "s": "mur", "n": "Barão do Lodo", "f": 7, "a": "brj", "r": "R", "skin": "#2e6a3a", "cloth": "#4a1a2a", "acc": "cape", "prop": "staff", "pose": ["Sitting_Talking", 1.0], "cam": "mid", "bg": "bog_throne", "key": "#c0ff90"},
 	{"id": "recruta_mur", "s": "mur", "n": "Recruta Murk", "f": 4, "a": "", "r": "C", "skin": "#5aa060", "cloth": "#3a4a5a", "acc": "helmet", "prop": "shield", "pose": ["Push", 1.0], "cam": "full", "bg": "rain", "key": "#b0d0ff"},
 	{"id": "ignar", "s": "pyr", "n": "Ignar, o Forjador", "f": 8, "a": "for", "r": "R", "skin": "#1a1214", "cloth": "#6a4020", "acc": "armor", "prop": "hammer", "pose": ["Sword_Attack", 0.5], "cam": "mid", "bg": "forge", "key": "#ffa040"},
 	{"id": "brasa", "s": "pyr", "n": "Brasa Apagada", "f": 1, "a": "ecl", "r": "C", "skin": "#3a3438", "cloth": "#2a2a30", "acc": "hood", "prop": "lantern", "pose": ["Crouch_Idle", 0.5], "cam": "close", "bg": "ash", "key": "#ff7040", "scale": 0.75},
@@ -67,9 +70,9 @@ var by_id := {}
 ## Characters you meet in the cantina; each plays a two-species deck.
 const NPCS := {
 	"mara": {"n": "Mara", "s": "hum", "deck": ["hum", "oss"], "skin": "#c08060", "cloth": "#7a2a3a", "acc": "scarf"},
-	"kessa": {"n": "Kessa", "s": "vae", "deck": ["vae", "nhu"], "skin": "#9ff0ff", "cloth": "#3a5a8a", "acc": "halo"},
-	"gulo": {"n": "Gulo", "s": "mur", "deck": ["mur", "pyr"], "skin": "#3f8f4a", "cloth": "#6a3a1c", "acc": "tophat"},
-	"tokra": {"n": "Tok-Ra", "s": "oss", "deck": ["oss", "pyr"], "skin": "#b07030", "cloth": "#4a3a2a", "acc": "goggles"},
+	"kessa": {"n": "Kessa", "s": "vae", "deck": ["vae", "pyr"], "skin": "#9ff0ff", "cloth": "#3a5a8a", "acc": "halo"},
+	"gulo": {"n": "Gulo", "s": "mur", "deck": ["mur", "nhu"], "skin": "#3f8f4a", "cloth": "#6a3a1c", "acc": "tophat"},
+	"tokra": {"n": "Tok-Ra", "s": "oss", "deck": ["oss", "mur"], "skin": "#b07030", "cloth": "#4a3a2a", "acc": "goggles"},
 	"ignis": {"n": "Ignis", "s": "pyr", "deck": ["pyr", "nhu"], "skin": "#1a1214", "cloth": "#8a1a10", "acc": "cape"},
 	"velamina": {"n": "Velâmina", "s": "nhu", "deck": ["nhu", "mur"], "skin": "#c8a0ff", "cloth": "#2a1a4a", "acc": "crown"},
 }
@@ -84,6 +87,15 @@ func _ready() -> void:
 	for c in CARDS:
 		by_id[c.id] = c
 	load_save()
+
+## The hunting circle: every species hunts the next two in ORDER.
+func hunts_list(a: String) -> Array:
+	var i: int = ORDER.find(a)
+	return [ORDER[(i + 1) % 6], ORDER[(i + 2) % 6]]
+
+func hunted_by(a: String) -> Array:
+	var i: int = ORDER.find(a)
+	return [ORDER[(i + 4) % 6], ORDER[(i + 5) % 6]]
 
 func dominates(a: String, b: String) -> bool:
 	var i: int = ORDER.find(a)

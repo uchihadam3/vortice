@@ -127,10 +127,12 @@ func _process(delta: float) -> void:
 	# left hand: open palm up; the fan floats above it facing this player's eyes
 	var palm_pos: Vector3
 	var fan_t: Transform3D
+	# your hands follow your eyes, not the camera, so they stay at the seat while the camera flies above the table
+	var view: Transform3D = duel.seat_view() if me and cam_ref else Transform3D()
 	if me and cam_ref:
-		var cb: Basis = cam_ref.global_transform.basis
-		var fpos = cam_ref.global_position + cb * Vector3(-0.115, -0.1 + breathe, -0.3)
-		var z = (cam_ref.global_position - fpos).normalized()
+		var cb: Basis = view.basis
+		var fpos = view.origin + cb * Vector3(-0.115, -0.1 + breathe, -0.3)
+		var z = (view.origin - fpos).normalized()
 		var upv = (cb.y * 0.92 + cb.x * 0.38).normalized()
 		var x0 = upv.cross(z).normalized()
 		var y0 = z.cross(x0).normalized()
@@ -153,8 +155,8 @@ func _process(delta: float) -> void:
 	var index = -1.0
 	if me and cam_ref:
 		# your right hand stays low on the right of the view and only turns to point
-		var cb2: Basis = cam_ref.global_transform.basis
-		target_hand = cam_ref.global_position + cb2 * Vector3(0.15, -0.2, -0.34)
+		var cb2: Basis = view.basis
+		target_hand = view.origin + cb2 * Vector3(0.15, -0.2, -0.34)
 	if aim != null:
 		var to = (aim - chest()).normalized()
 		if not (me and cam_ref):
@@ -251,30 +253,31 @@ func _strand(cam: Camera3D, a: Vector3, p1: Vector3, p2: Vector3, b: Vector3, si
 
 func _layout() -> void:
 	var n = fan.size()
-	# The card being pointed at (or the chosen one) comes to the front of the fan,
-	# straightens up and grows a little, and its neighbours slide aside so it is fully visible.
+	# The card being pointed at (or the chosen one) rises above the fan without covering the tops of the
+	# others, so every card always shows a strip you can still point at; its neighbours slide aside.
 	var focus = hover if hover >= 0 and hover < n else (sel if sel >= 0 and sel < n else -1)
+	var gap = 0.036 if me else 0.027
 	for i in n:
 		var c: Node3D = fan[i]
 		var off = i - (n - 1) * 0.5
-		var lift = sin(t * 1.6 + i * 0.9) * 0.004
-		var ang = -off * 0.13
-		var x = off * 0.027
+		var lift = sin(t * 1.6 + i * 0.9) * 0.003
+		var ang = -off * (0.09 if me else 0.13)
+		var x = off * gap
 		var z = off * 0.0016
 		var sc = fan_scale
 		if focus >= 0:
 			if i == focus:
-				ang *= 0.25
-				z = 0.05 if me else 0.03
-				sc *= 1.18 if me else 1.1
-				lift += 0.03
+				ang *= 0.3
+				z = 0.03
+				sc *= 1.06 if me else 1.1
+				lift += 0.062 if me else 0.03
 			elif i < focus:
 				x -= 0.03
 			else:
 				x += 0.03
 		if i == sel and i != focus:
-			lift += 0.03
-			z += 0.01
+			lift += 0.035
+			z += 0.012
 		var target = Transform3D(Basis(Vector3(0, 0, 1), ang).scaled(Vector3.ONE * sc), Vector3(x, 0.045 - abs(off) * 0.004 + lift, z))
 		c.transform = c.transform.interpolate_with(target, 0.25)
 	if me and hover >= 0 and hover < n and aim == null:

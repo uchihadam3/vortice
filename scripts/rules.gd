@@ -1,18 +1,30 @@
 extends RefCounted
 ## Pure game rules of Vórtice: no visuals, so the table scene and tests share one source of truth.
-var players: Array = []   # {name, npc, me, deck[], hand[], field[], trophies[], sp[]}
+##
+## A round:
+##   1. Everyone lays one card face down, then all are revealed together.
+##   2. Effects: Relíquias (+2 to a species), cards in the Vórtice (+1 to the same species),
+##      then Espelho and Veneno.
+##   3. Hunt: a card whose species is hunted by another revealed card is out of the round,
+##      no matter its number (if every card would be out, nobody is).
+##   4. Number: among the cards still standing, the highest number wins (lowest with Eclipse).
+##   The winner takes every card of the round (and the Vórtice) into their field, face down: 1 point each.
+##   They may turn one of the won cards with a square icon face up: it becomes a Relíquia (max 2).
+##   A tie leaves the tied cards in the Vórtice, face up, for the next winner.
+var players: Array = []   # {name, npc, me, deck[], hand[], field[], relics[], sp[]}
 var pot: Array = []       # [{p, c}] cards left in the Vórtice after a tie
-var target = 5
+var target = 14
+const MAX_RELICS := 2
 
 func setup(list: Array) -> void:
 	players = list
-	target = 5 if players.size() == 2 else 4
+	target = 14 if players.size() == 2 else 16
 	pot = []
 	for p in players:
 		p.deck.shuffle()
 		p.hand = []
 		p.field = []
-		p.trophies = []
+		p.relics = []
 		for i in 5:
 			draw(p)
 
@@ -24,160 +36,183 @@ func draw(p: Dictionary) -> String:
 	return ""
 
 func score(p: Dictionary) -> int:
-	return p.field.size() + p.trophies.size()
+	return p.field.size()
 
 func card(id: String) -> Dictionary:
 	return G.by_id[id]
 
-func allies(p: Dictionary, c: Dictionary) -> int:
-	var dip = false
-	for f in p.field:
-		if card(f).a == "dip":
-			dip = true
-	var n = 0
-	for f in p.field:
-		var fc = card(f)
-		if dip or fc.s == c.s:
-			n += 1
-		if fc.a == "col" and c.s == "oss":
-			n += 1
-		if fc.a == "for" and c.s == "pyr":
-			n += 2
-	return n
+func has_relic(p: int, a: String) -> String:
+	for id in players[p].relics:
+		if card(id).a == a:
+			return id
+	return ""
 
-## plays: Array of card ids, one per player (same order as players). Returns everything the table needs to animate.
-func resolve(plays: Array) -> Dictionary:
-	var out = {"rows": [], "winner": -1, "eclipse": false, "notes": [], "removed": [], "returned": [], "drawn": [], "pot_taken": []}
-	var max_f = 0
-	for id in plays:
-		max_f = max(max_f, card(id).f)
-	var lead = 0
-	var low = 99
-	for p in players:
-		lead = max(lead, score(p))
-		low = min(low, score(p))
-	for i in players.size():
-		var p: Dictionary = players[i]
-		var c: Dictionary = card(plays[i])
-		var lines: Array = []
-		var f: int = c.f
-		lines.append({"t": "carta", "v": c.f})
-		if c.a == "esp":
-			lines.append({"t": "Espelho", "v": max_f - c.f})
-			f = max_f
-		var dom: Array = []
-		for j in players.size():
-			if j != i and G.dominates(c.s, card(plays[j]).s) and not dom.has(card(plays[j]).s):
-				dom.append(card(plays[j]).s)
-		if dom.size() > 0:
-			var v = 2
-			for fid in p.field:
-				if card(fid).a == "pri":
-					v = 4
-			f += v
-			var names: Array = []
-			for s in dom:
-				names.append(G.SP[s].n)
-			lines.append({"t": "domina " + " e ".join(names), "v": v})
-		var al = allies(p, c)
-		if al > 0:
-			f += al
-			lines.append({"t": "campo", "v": al})
-		if score(p) == low and lead - low >= 2:
-			f += 1
-			lines.append({"t": "azarão", "v": 1})
-		out.rows.append({"p": i, "c": plays[i], "f": f, "lines": lines})
-	for row in out.rows:
-		var aura = 0
-		for j in players.size():
-			if j != row.p:
-				for fid in players[j].field:
-					if card(fid).a == "aur":
-						aura += 1
-		if aura > 0:
-			row.f -= aura
-			row.lines.append({"t": "Aura rival", "v": -aura})
-	for row in out.rows:
-		if card(row.c).a == "ven":
+static func is_relic_card(id: String) -> bool:
+	var a: String = G.by_id[id].a
+	return a != "" and G.AB[a].k == "fld"
+
+## Works out a round without changing anything. Returns the rows and the ordered steps the table animates.
+func evaluate(plays: Array) -> Dictionary:
+	var n = plays.size()
+	var rows: Array = []
+	for i in n:
+		rows.append({"p": i, "c": plays[i], "f": card(plays[i]).f, "out": false})
+	var steps: Array = []
+	# --- 1. effects, always in this order
+	for r in rows:
+		var c: Dictionary = card(r.c)
+		for rid in players[r.p].relics:
+			var A: Dictionary = G.AB[card(rid).a]
+			if A.has("sp") and A.sp == c.s and card(rid).a != "esc":
+				steps.append({"k": "fx", "p": r.p, "src": rid, "where": "relic", "a": card(rid).a, "changes": [{"p": r.p, "from": r.f, "to": r.f + 2}]})
+				r.f += 2
+	for pc in pot:
+		var ch: Array = []
+		for r in rows:
+			if card(r.c).s == card(pc.c).s:
+				ch.append({"p": r.p, "from": r.f, "to": r.f + 1})
+				r.f += 1
+		if ch.size() > 0:
+			steps.append({"k": "fx", "p": pc.p, "src": pc.c, "where": "pot", "a": "", "changes": ch})
+	var top_now = 0
+	for r in rows:
+		top_now = max(top_now, r.f)
+	for r in rows:
+		if card(r.c).a == "esp" and r.f < top_now:
+			steps.append({"k": "fx", "p": r.p, "src": r.c, "where": "card", "a": "esp", "changes": [{"p": r.p, "from": r.f, "to": top_now}]})
+			r.f = top_now
+	for r in rows:
+		if card(r.c).a == "ven":
 			var best = null
-			for other in out.rows:
-				if other != row and (best == null or other.f > best.f):
-					best = other
+			for o in rows:
+				if o.p != r.p and (best == null or o.f > best.f):
+					best = o
 			if best != null:
+				steps.append({"k": "fx", "p": r.p, "src": r.c, "where": "card", "a": "ven", "changes": [{"p": best.p, "from": best.f, "to": best.f - 3}]})
 				best.f -= 3
-				best.lines.append({"t": "Veneno", "v": -3})
-				out.notes.append({"k": "ven", "from": row.p, "to": best.p})
-	var ecl = 0
-	for row in out.rows:
-		if card(row.c).a == "ecl":
-			ecl += 1
-	out.eclipse = ecl % 2 == 1
-	var key: int = out.rows[0].f
-	for row in out.rows:
-		key = min(key, row.f) if out.eclipse else max(key, row.f)
-	var tops: Array = out.rows.filter(func(r): return r.f == key)
+	# --- 2. hunt
+	var hunt = {"k": "hunt", "pairs": [], "blocked": [], "out": [], "cycle": false}
+	for a in rows:
+		for b in rows:
+			if a == b:
+				continue
+			var ca = card(a.c)
+			var cb = card(b.c)
+			if G.dominates(ca.s, cb.s):
+				var wall = has_relic(b.p, "esc")
+				if wall != "" and cb.s == "hum":
+					hunt.blocked.append({"a": a.p, "b": b.p, "src": wall})
+				else:
+					hunt.pairs.append({"a": a.p, "b": b.p})
+					if not hunt.out.has(b.p):
+						hunt.out.append(b.p)
+	if hunt.out.size() == n:
+		hunt.cycle = true
+		hunt.out = []
+	for r in rows:
+		r.out = hunt.out.has(r.p)
+	steps.append(hunt)
+	# --- 3. number
+	var eclipse = -1
+	for r in rows:
+		if card(r.c).a == "ecl":
+			eclipse = r.p
+	var alive: Array = rows.filter(func(r): return not r.out)
+	var key: int = alive[0].f
+	for r in alive:
+		key = min(key, r.f) if eclipse >= 0 else max(key, r.f)
+	var tops: Array = alive.filter(func(r): return r.f == key)
+	var diplo = -1
 	if tops.size() > 1:
-		var shield: Array = tops.filter(func(r):
-			for fid in players[r.p].field:
-				if card(fid).a == "esc":
-					return true
-			return false)
-		if shield.size() == 1:
-			tops = shield
-			out.notes.append({"k": "esc", "to": shield[0].p})
-	# apply
+		var dp: Array = tops.filter(func(r): return has_relic(r.p, "dip") != "")
+		if dp.size() == 1:
+			tops = dp
+			diplo = dp[0].p
+	var winner = tops[0].p if tops.size() == 1 else -1
+	var tie: Array = []
+	if winner < 0:
+		for r in tops:
+			tie.append(r.p)
+	var alive_p: Array = []
+	for r in alive:
+		alive_p.append(r.p)
+	steps.append({"k": "num", "alive": alive_p, "eclipse": eclipse, "winner": winner, "tie": tie, "diplo": diplo})
+	return {"rows": rows, "steps": steps, "winner": winner, "tie": tie}
+
+## Resolves the round for real. The table animates from the returned lists.
+func resolve(plays: Array) -> Dictionary:
+	var out = evaluate(plays)
+	out.merge({"won": [], "returned": [], "drawn": [], "pot_taken": [], "flipped_down": [], "to_pot": []})
 	for i in players.size():
 		players[i].hand.erase(plays[i])
-	if tops.size() == 1:
-		var w: Dictionary = tops[0]
-		out.winner = w.p
-		var wp: Dictionary = players[w.p]
-		wp.field.append(w.c)
+	var w: int = out.winner
+	if w >= 0:
+		var wp: Dictionary = players[w]
+		for i in players.size():
+			if i != w and card(plays[i]).a == "eco":
+				players[i].hand.append(plays[i])
+				out.returned.append(i)
+			else:
+				wp.field.append(plays[i])
+				out.won.append({"p": i, "c": plays[i]})
 		for pc in pot:
-			wp.trophies.append(pc.c)
+			wp.field.append(pc.c)
 			out.pot_taken.append(pc)
 		pot = []
-		if card(w.c).a == "der":
-			var victim = null
+		if card(plays[w]).a == "der":
+			var victim = -1
 			for j in players.size():
-				if j != w.p and players[j].field.size() > 0 and (victim == null or score(players[j]) > score(players[victim])):
+				if j != w and players[j].relics.size() > 0 and (victim < 0 or score(players[j]) > score(players[victim])):
 					victim = j
-			if victim != null:
-				var gone: String = players[victim].field.pop_back()
-				out.removed.append({"p": victim, "c": gone})
-		for row in out.rows:
-			if row.p == w.p:
-				continue
-			var lp: Dictionary = players[row.p]
-			if card(row.c).a == "eco":
-				lp.hand.append(row.c)
-				out.returned.append(row.p)
-			for fid in lp.field:
-				if card(fid).a == "lad":
-					var d = draw(lp)
-					if d != "":
-						out.drawn.append({"p": row.p, "c": d, "why": "lad"})
+			if victim >= 0:
+				var gone: String = players[victim].relics.pop_back()
+				out.flipped_down.append({"p": victim, "c": gone})
 	else:
-		for row in tops:
-			pot.append({"p": row.p, "c": row.c})
-		for row in out.rows:
-			if not tops.has(row) and card(row.c).a == "eco":
-				players[row.p].hand.append(row.c)
-				out.returned.append(row.p)
+		for i in players.size():
+			if out.tie.has(i):
+				pot.append({"p": i, "c": plays[i]})
+				out.to_pot.append(i)
+			elif card(plays[i]).a == "eco":
+				players[i].hand.append(plays[i])
+				out.returned.append(i)
+	for i in players.size():
+		if i != w and has_relic(i, "lad") != "":
+			var d = draw(players[i])
+			if d != "":
+				out.drawn.append({"p": i, "c": d, "why": "lad"})
 	for i in players.size():
 		var d2 = draw(players[i])
 		if d2 != "":
 			out.drawn.append({"p": i, "c": d2, "why": "turn"})
 	return out
 
+## Cards just won that could become a Relíquia.
+func relic_options(out: Dictionary) -> Array:
+	var opts: Array = []
+	var all: Array = out.won.map(func(x): return x.c) + out.pot_taken.map(func(x): return x.c)
+	for id in all:
+		if is_relic_card(id) and not opts.has(id) and not players[out.winner].relics.has(id):
+			opts.append(id)
+	return opts
+
+## Turns a card of p's field face up. Returns the Relíquia that was turned back down to make room ("" if none).
+func set_relic(p: int, id: String) -> String:
+	var pl: Dictionary = players[p]
+	var dropped = ""
+	if pl.relics.size() >= MAX_RELICS:
+		dropped = pl.relics.pop_front()
+	pl.relics.append(id)
+	return dropped
+
 func game_over() -> Array:
 	var best = 0
 	for p in players:
 		best = max(best, score(p))
-	var empty = true
+	# the match also ends as soon as someone has no card left to play
+	var empty = false
 	for p in players:
-		if p.hand.size() > 0:
-			empty = false
+		if p.hand.size() == 0:
+			empty = true
 	if best >= target or empty:
 		var w: Array = []
 		for i in players.size():
@@ -186,37 +221,58 @@ func game_over() -> Array:
 		return w
 	return []
 
-## Simple, slightly bluffing opponent: values force, species edge and field abilities, sometimes dumps a weak card.
-func ai_pick(i: int) -> String:
+## Opponent: guesses what the others might play (from the species they use), estimates how often each
+## card would win, and prefers the cheapest card that wins. When a round looks lost it throws away a weak card.
+## `known` maps player index -> card id it already knows (Vidência).
+func ai_pick(i: int, known := {}) -> String:
 	var p: Dictionary = players[i]
-	var rival_sp: Array = []
+	var guesses: Array = []
 	for j in players.size():
+		var pool: Array = []
 		if j != i:
-			rival_sp.append_array(players[j].sp)
+			pool = [known[j]] if known.has(j) else G.deck_of(players[j].sp)
+		guesses.append(pool)
 	var best = ""
 	var bv = -999.0
-	var close = false
-	for j in players.size():
-		if j != i and score(players[j]) >= target - 1:
-			close = true
+	var cards_on_table = players.size() + pot.size()
 	for id in p.hand:
+		var wins = 0.0
+		var trials = 20
+		for t in trials:
+			var plays: Array = []
+			for j in players.size():
+				plays.append(id if j == i else guesses[j][randi() % guesses[j].size()])
+			var ev = evaluate(plays)
+			if ev.winner == i:
+				wins += 1.0
+			elif ev.tie.has(i):
+				wins += 0.35
+		var rate = wins / trials
 		var c: Dictionary = card(id)
-		var v: float = c.f + allies(p, c)
-		for s in rival_sp:
-			if G.dominates(c.s, s):
-				v += 0.8
-				break
-		if c.a == "ecl":
-			v = 12.0 if randf() < 0.25 else 1.0
-		if c.a == "ven":
-			v += 1.5
-		if c.a != "" and G.AB[c.a].k == "fld":
-			v += 1.2
-		if close:
-			v += c.f * 0.3
-		v += randf() * 3.0
-		if randf() < 0.28:
-			v = -c.f - (2.0 if c.a != "" else 0.0)
+		var v = rate * (8.0 + cards_on_table) - c.f * 0.3 + randf() * 1.5
+		if is_relic_card(id):
+			v -= 0.8   # a relic card is worth keeping for when it can be won back
+		if rate < 0.25:
+			v = 1.5 - c.f * 0.5 + randf()   # looks lost: throw away something small
+		if v > bv:
+			bv = v
+			best = id
+	return best
+
+## Which won card the opponent turns face up: the one that helps the species it plays most.
+func ai_relic(i: int, opts: Array) -> String:
+	var best = ""
+	var bv = -1.0
+	for id in opts:
+		var A: Dictionary = G.AB[card(id).a]
+		var v = 1.0
+		if A.has("sp"):
+			v = 0.5
+			for h in players[i].hand + players[i].deck:
+				if card(h).s == A.sp:
+					v += 0.25
+		elif card(id).a == "dip" or card(id).a == "aur":
+			v = 2.5
 		if v > bv:
 			bv = v
 			best = id

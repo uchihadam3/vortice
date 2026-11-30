@@ -1,0 +1,410 @@
+extends Node3D
+## Flow: studio logo → title → lobby over the cantina → walk and talk → sit down and duel → back to the cantina.
+const Cantina := preload("res://scripts/cantina.gd")
+const FP := preload("res://scripts/fp.gd")
+const Duel := preload("res://scripts/duel.gd")
+
+var state := "boot"
+var cantina
+var fp
+var duel = null
+var last_duel := {}
+var touch_mode := false
+var near_id := ""
+var dlg_queue: Array = []
+var dlg_after := ""
+var menu_t := 0.0
+var menu_cam: Camera3D
+var autotest := ""
+var at_t := 0.0
+var at := {}
+
+const TALK := {
+	"mara": ["Ei, você é o humano novo! Eu sou a Mara.", "Aqui em Auren todo mundo resolve tudo no Vórtice. Até briga de vizinho.", "O Torneio de Porto Âmbar começa em 7 dias. Pra se inscrever, você precisa ganhar duelos aqui na cantina.", "A Kessa, aquela Vael de cristal na mesa da esquerda, adora ensinar novatos. Começa por ela. A mesa do meio joga em quatro, se tiver coragem."],
+	"kessa": ["Um humano… Vocês brilham pouco, mas jogam com teimosia.", "Sente-se. Um contra um: quem juntar 5 cartas no campo vence."],
+	"quatro": ["Gulo, a seu dispor. Tok-Ra e Ignis já estão sentados, falta um quarto.", "Mesa de quatro: quem juntar 4 cartas no campo leva a glória. E o orgulho dos outros."],
+	"velamina": ["…Eu ouço os pensamentos de quem entra. Os seus estão barulhentos.", "Os boosters chegam na loja da praça quando o torneio abrir. Por enquanto, a loja está fechada."],
+	"extra1": ["Tzk. A Rainha Kherra jogou aqui uma vez. Ninguém esquece."],
+	"extra2": ["Shh. Estou contando as espécies que ela já mostrou."],
+	"extra3": ["Pyrr não perde. Pyrr adia a vitória."],
+	"extra4": ["Quer comprar uma carta rara? Não? Então não ouviu nada."],
+}
+const NAMES := {"mara": "Mara", "kessa": "Kessa", "quatro": "Gulo", "velamina": "Velâmina", "extra1": "Minerador Ossari", "extra2": "Jogadora Vael", "extra3": "Veterano Pyrr", "extra4": "Mascate Murk"}
+
+func _ready() -> void:
+	G.main = self
+	_inputs()
+	G.sfx = preload("res://scripts/sfx.gd").new()
+	add_child(G.sfx)
+	G.sfx.set_volumes(G.save.music, G.save.sfx)
+	cantina = Cantina.new()
+	add_child(cantina)
+	fp = FP.new()
+	add_child(fp)
+	fp.place(Vector3(7.4, 0, 5.6), deg_to_rad(40))
+	menu_cam = Camera3D.new()
+	menu_cam.fov = 50
+	add_child(menu_cam)
+	G.hud = preload("res://scripts/hud.gd").new()
+	add_child(G.hud)
+	G.hud.menu_action.connect(_on_action)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--autotest="):
+			autotest = a.substr(11)
+	_intro()
+
+func _act(name: String, events: Array) -> void:
+	if not InputMap.has_action(name):
+		InputMap.add_action(name, 0.2)
+	for e in events:
+		InputMap.action_add_event(name, e)
+
+func _key(k: Key) -> InputEventKey:
+	var e = InputEventKey.new()
+	e.physical_keycode = k
+	return e
+
+func _ja(a: JoyAxis, v: float) -> InputEventJoypadMotion:
+	var e = InputEventJoypadMotion.new()
+	e.axis = a
+	e.axis_value = v
+	return e
+
+func _jb(b: JoyButton) -> InputEventJoypadButton:
+	var e = InputEventJoypadButton.new()
+	e.button_index = b
+	return e
+
+func _inputs() -> void:
+	_act("move_left", [_key(KEY_A), _key(KEY_LEFT), _ja(JOY_AXIS_LEFT_X, -1.0)])
+	_act("move_right", [_key(KEY_D), _key(KEY_RIGHT), _ja(JOY_AXIS_LEFT_X, 1.0)])
+	_act("move_up", [_key(KEY_W), _key(KEY_UP), _ja(JOY_AXIS_LEFT_Y, -1.0)])
+	_act("move_down", [_key(KEY_S), _key(KEY_DOWN), _ja(JOY_AXIS_LEFT_Y, 1.0)])
+	_act("look_left", [_ja(JOY_AXIS_RIGHT_X, -1.0)])
+	_act("look_right", [_ja(JOY_AXIS_RIGHT_X, 1.0)])
+	_act("look_up", [_ja(JOY_AXIS_RIGHT_Y, -1.0)])
+	_act("look_down", [_ja(JOY_AXIS_RIGHT_Y, 1.0)])
+	_act("interact", [_key(KEY_E), _key(KEY_ENTER), _key(KEY_SPACE), _jb(JOY_BUTTON_A)])
+	_act("pause", [_key(KEY_ESCAPE), _jb(JOY_BUTTON_START)])
+
+# ---------- intro & menu ----------
+func _intro() -> void:
+	state = "intro"
+	G.hud.show_only(["studio"])
+	var st: Control = G.hud.screens.studio
+	var logo: Control = st.get_meta("logo")
+	var sub: Control = st.get_meta("sub")
+	logo.modulate.a = 0
+	sub.modulate.a = 0
+	G.hud.fade.color.a = 0.0
+	var tw = create_tween()
+	tw.tween_interval(0.4)
+	tw.tween_callback(func(): G.sfx.play("victory", -6.0, 0.0))
+	tw.tween_property(logo, "modulate:a", 1.0, 1.4)
+	tw.tween_property(sub, "modulate:a", 1.0, 0.8)
+	tw.tween_interval(1.6)
+	tw.tween_property(st, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(func():
+		if state != "intro": return
+		st.modulate.a = 1.0
+		var tc: Control = G.hud.screens.title
+		tc.modulate.a = 0.0
+		G.hud.show_only(["title"])
+		G.sfx.play("reveal", 0.0, 0.0)
+		var t2 = create_tween()
+		t2.tween_property(tc, "modulate:a", 1.0, 1.0)
+		t2.tween_interval(2.4)
+		t2.tween_property(tc, "modulate:a", 0.0, 0.7)
+		t2.tween_callback(func():
+			tc.modulate.a = 1.0
+			if state == "intro": _to_menu()))
+
+func _to_menu() -> void:
+	state = "menu"
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	menu_cam.current = true
+	fp.active = false
+	G.hud.touch_ui.visible = false
+	var b: Dictionary = G.hud.menu_btns
+	b.play.text = "Novo jogo"
+	b.cont.text = "Continuar" + ("  ·  %d vitórias" % G.save.wins if G.save.wins > 0 else "")
+	b.cont.disabled = not G.save.get("seen_intro", false)
+	b.opts.text = "Opções"
+	b.quit.text = "Sair"
+	b.foot.text = "WASD e mouse para andar · E para falar · clique nas cartas para jogar\nNo celular: analógico na esquerda, arraste para olhar, toque nas cartas"
+	G.hud.show_only(["menu"])
+	G.hud.fade_to(0.0, 0.6)
+	G.sfx.music_on(true)
+	G.sfx.ambience_on(true)
+	b.play.grab_focus()
+
+func _on_action(id: String) -> void:
+	G.sfx.play("ui", -8.0, 0.0)
+	match id:
+		"play":
+			G.save.seen_intro = false
+			_enter_world(true)
+		"cont":
+			_enter_world(false)
+		"opts":
+			G.hud.show_only(["menu", "options"])
+		"opts_close":
+			G.hud.show_only(["menu"] if state == "menu" else ["world"])
+			if state == "menu_pause":
+				state = "world"
+				_capture()
+		"quit":
+			get_tree().quit()
+		"interact":
+			_interact()
+	if id.begins_with("choice:"):
+		var c = id.substr(7)
+		G.hud.hide_dialog()
+		if c == "duel":
+			_start_duel(dlg_after)
+		else:
+			state = "world"
+			_capture()
+
+func _capture() -> void:
+	if not touch_mode and autotest == "":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _enter_world(fresh: bool) -> void:
+	await G.hud.fade_to(1.0, 0.4)
+	state = "world"
+	fp.cam.current = true
+	fp.place(Vector3(7.4, 0, 5.6), deg_to_rad(40))
+	fp.active = true
+	G.hud.show_only(["world"])
+	G.hud.touch_ui.visible = touch_mode
+	G.hud.fade_to(0.0, 0.8)
+	_capture()
+	if fresh or not G.save.get("seen_intro", false):
+		G.hud.objective.text = "Porto Âmbar · faltam 7 dias para o torneio\nFale com a Mara, perto da porta"
+	else:
+		G.hud.objective.text = "Desafie a Kessa (mesa da esquerda) ou a mesa de quatro (no meio)"
+
+# ---------- talking ----------
+func _nearest() -> String:
+	var best = ""
+	var bd = 2.3
+	var fwd = -fp.cam.global_transform.basis.z
+	for id in cantina.npcs:
+		var n: Dictionary = cantina.npcs[id]
+		var p: Vector3 = n.node.global_position
+		var d = fp.global_position.distance_to(p)
+		var to = (p - fp.global_position)
+		to.y = 0
+		if d < bd and to.normalized().dot(Vector3(fwd.x, 0, fwd.z).normalized()) > 0.5:
+			bd = d
+			best = id
+	return best
+
+func _talk_key(id: String) -> String:
+	if id in ["gulo", "tokra", "ignis"]:
+		return "quatro"
+	return id
+
+func _interact() -> void:
+	if state == "dialog":
+		_advance()
+		return
+	if state != "world" or near_id == "":
+		return
+	var k = _talk_key(near_id)
+	dlg_queue = TALK.get(k, ["…"]).duplicate()
+	dlg_after = k
+	state = "dialog"
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var n = cantina.npcs[near_id].node
+	n.react("Idle_Talking", 1.0)
+	_advance()
+
+func _advance() -> void:
+	if dlg_queue.is_empty():
+		G.hud.hide_dialog()
+		if dlg_after == "mara":
+			G.save.seen_intro = true
+			G.persist()
+			G.hud.objective.text = "Desafie a Kessa (mesa da esquerda) ou a mesa de quatro (no meio)"
+		state = "world"
+		_capture()
+		return
+	var line: String = dlg_queue.pop_front()
+	G.hud.say(NAMES.get(dlg_after, ""), line)
+	if dlg_queue.is_empty() and dlg_after in ["kessa", "quatro"]:
+		G.hud.choices([["duel", "Sentar e jogar"], ["no", "Agora não"]])
+
+# ---------- duel ----------
+func _start_duel(kind: String) -> void:
+	state = "duel"
+	last_duel = {"kind": kind}
+	fp.active = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	G.hud.show_only([])
+	G.hud.touch_ui.visible = false
+	var table: Dictionary
+	var rivals: Array = []
+	if kind == "kessa":
+		table = cantina.tables.kessa
+		rivals = [{"id": "kessa", "seat": 2, "node": cantina.npcs.kessa.node}]
+	else:
+		table = cantina.tables.quatro
+		rivals = [{"id": "gulo", "seat": 1, "node": cantina.npcs.gulo.node}, {"id": "tokra", "seat": 2, "node": cantina.npcs.tokra.node}, {"id": "ignis", "seat": 3, "node": cantina.npcs.ignis.node}]
+	duel = Duel.new()
+	add_child(duel)
+	duel.finished.connect(_end_duel)
+	duel.start(fp.cam, table, 0, rivals)
+
+func rematch() -> void:
+	var kind = last_duel.get("kind", "kessa")
+	_cleanup_duel()
+	_start_duel(kind)
+
+func _cleanup_duel() -> void:
+	if duel:
+		duel.queue_free()
+		duel = null
+	fp.cam.transform = Transform3D(Basis(), Vector3(0, 1.62, 0))
+	for id in cantina.npcs:
+		var n: Dictionary = cantina.npcs[id]
+		if n.table != "":
+			n.node.hold_cards(4, load("res://assets/cards/back.png"))
+
+func _end_duel(_won: bool) -> void:
+	await G.hud.fade_to(1.0, 0.4)
+	var kind = last_duel.get("kind", "kessa")
+	_cleanup_duel()
+	var tp: Vector3 = cantina.tables[kind if kind == "kessa" else "quatro"].pos
+	fp.place(tp + Vector3(0, 0, 2.1), 0.0)
+	fp.active = true
+	state = "world"
+	G.hud.show_only(["world"])
+	G.hud.touch_ui.visible = touch_mode
+	G.hud.objective.text = "Vitórias: %d · Derrotas: %d\nDesafie de novo ou experimente a outra mesa" % [G.save.wins, G.save.losses]
+	G.hud.fade_to(0.0, 0.6)
+	_capture()
+
+# ---------- loop ----------
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
+		if not touch_mode:
+			touch_mode = true
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			if state == "world":
+				G.hud.touch_ui.visible = true
+		if state == "world":
+			G.hud.touch_input(e, fp)
+	if state == "intro" and ((e is InputEventKey or e is InputEventMouseButton or e is InputEventScreenTouch) and e.is_pressed()):
+		_to_menu()
+		return
+	if e.is_action_pressed("interact") and (state == "world" or state == "dialog"):
+		if state == "dialog" and G.hud.dlg.get_meta("choice").get_child_count() > 0:
+			return
+		_interact()
+	elif state == "dialog" and ((e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed)):
+		if G.hud.dlg.get_meta("choice").get_child_count() == 0:
+			_advance()
+	elif e.is_action_pressed("pause"):
+		if state == "world":
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			state = "menu_pause"
+			G.hud.show_only(["world", "options"])
+		elif state == "menu_pause":
+			state = "world"
+			G.hud.show_only(["world"])
+			_capture()
+	elif state == "world" and e is InputEventMouseButton and e.pressed and not touch_mode and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_capture()
+
+func _process(delta: float) -> void:
+	if autotest != "":
+		_autotest(delta)
+	if state == "menu" or state == "intro":
+		menu_t += delta
+		var a = menu_t * 0.05
+		menu_cam.global_position = Vector3(sin(a) * 6.5, 2.6 + sin(menu_t * 0.2) * 0.3, 3.5 + cos(a) * 2.5)
+		menu_cam.look_at(Vector3(-1.0, 1.0, 0.0))
+	if state == "world":
+		near_id = _nearest()
+		if near_id != "":
+			var k = _talk_key(near_id)
+			var verb = "Desafiar" if k in ["kessa", "quatro"] else "Falar com"
+			G.hud.prompt.text = ("" if touch_mode else "E · ") + "%s %s" % [verb, NAMES.get(k, "")]
+			G.hud.act_btn.text = verb
+			G.hud.act_btn.visible = touch_mode
+		else:
+			G.hud.prompt.text = ""
+			G.hud.act_btn.visible = false
+		G.hud.dot.visible = not touch_mode
+
+# ---------- automated screenshots (only with --autotest=<dir>) ----------
+func _shot(n: String) -> void:
+	get_viewport().get_texture().get_image().save_png(autotest.path_join(n + ".png"))
+	print("[autotest] ", n, " state=", state)
+
+func _once(k: String, cond: bool) -> bool:
+	if cond and not at.has(k):
+		at[k] = at_t
+		return true
+	return false
+
+func _autotest(delta: float) -> void:
+	at_t += delta
+	if OS.get_environment("VORTICE_QUICK") != "" and not at.has("quick"):
+		at.quick = true
+		for k in ["s1", "s2", "m", "s3", "w", "s4", "walk", "s5", "d"]:
+			at[k] = 0.0
+		G.save.seen_rules = true
+		_start_duel(OS.get_environment("VORTICE_TABLE") if OS.get_environment("VORTICE_TABLE") != "" else "kessa")
+		return
+	if _once("s1", at_t > 2.2): _shot("01_logo")
+	if _once("s2", state == "intro" and G.hud.screens.title.visible and G.hud.screens.title.modulate.a > 0.9): _shot("02_title")
+	if _once("m", at_t > 9.0 and state == "intro"): _to_menu()
+	if _once("s3", state == "menu" and at_t > 10.5): _shot("03_menu")
+	if _once("w", at_t > 11.0 and state == "menu"): _enter_world(true)
+	if _once("s4", state == "world" and at_t > 13.0): _shot("04_world")
+	if _once("walk", at_t > 13.2 and state == "world"):
+		fp.place(Vector3(-5.5, 0, 3.6), 0.0)
+		G.save.seen_rules = true
+	if _once("s5", at_t > 14.5 and state == "world"): _shot("05_kessa_prompt")
+	if _once("d", at_t > 15.0 and state == "world"):
+		_start_duel(OS.get_environment("VORTICE_TABLE") if OS.get_environment("VORTICE_TABLE") != "" else "kessa")
+	if state == "duel" and duel:
+		if _once("s6", duel.state == "pick"): _shot("06_hand")
+		if at.has("s6") and not at.has("dbgcam"):
+			at.dbgcam = true
+			var dc = Camera3D.new()
+			dc.name = "dbgcam"
+			dc.fov = 50
+			add_child(dc)
+		if duel.state == "pick" and at.has("s6") and at_t - at.s6 > 1.0:
+			if not at.has("p%d" % duel.rounds):
+				at["p%d" % duel.rounds] = at_t
+				duel._play(0)
+		if at.has("p1"):
+			var pt = at_t - at.p1
+			for spec in [[0.18, "07_reach"], [0.45, "08_carry"], [0.8, "09_place"], [1.6, "11_rivals"], [2.6, "12_flip"], [5.0, "14_count"], [9.5, "16_draw"]]:
+				if _once(spec[1], pt > spec[0]): _shot(spec[1])
+			for spec in [[0.5, "10_side_carry"], [2.75, "13_side_flip"], [9.8, "17_side_draw"]]:
+				if _once(spec[1], pt > spec[0]):
+					var dc: Camera3D = get_node("dbgcam")
+					var sb = duel.seats[0].body
+					var d: Vector3 = duel.seat_dirs[0]
+					var r = Vector3(-d.z, 0, d.x)
+					dc.global_position = sb.global_position + r * 1.0 - d * 0.5 + Vector3(0, 1.45, 0)
+					dc.look_at(sb.global_position - d * 0.45 + Vector3(0, 1.0, 0))
+					dc.current = true
+					await RenderingServer.frame_post_draw
+					await RenderingServer.frame_post_draw
+					_shot(spec[1])
+					fp.cam.current = true
+		if duel.rounds == 3 and _once("s9", duel.state == "pick"): _shot("18_round3")
+		if duel.state == "over" and _once("s10", true): _shot("19_result")
+		if at.has("s10") and at_t - at.s10 > 1.0:
+			print("[autotest] rounds=", duel.rounds, " scores=", duel.R.players.map(func(p): return duel.R.score(p)))
+			get_tree().quit()
+	if at_t > 400.0:
+		print("[autotest] timeout state=", state)
+		get_tree().quit()

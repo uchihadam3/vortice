@@ -66,7 +66,8 @@ func _ready() -> void:
 		elif FileAccess.file_exists(painted):
 			img = Image.load_from_file(ProjectSettings.globalize_path(painted))
 		else:
-			img = await _render_art(c)
+			img = await _provisional(c)
+			print("[bake] arte provisória: ", c.id)
 		img = _cover(img, FACE_W, FACE_H)
 		img.save_png(ProjectSettings.globalize_path(art_path))
 		var face: Image = await _compose(c, img)
@@ -407,68 +408,183 @@ func _embers(root: Node3D, acc: Color) -> void:
 		_add(root, s, _m(acc.lightened(0.2), 8.0), Vector3(rng.randf_range(-4, 4), rng.randf_range(0.2, 4), rng.randf_range(-6, 1)))
 
 # ---------------- card face ----------------
+const TYPE_COL := {"tatica": Color("#a05aff"), "artefato": Color("#f0b84a"), "local": Color("#4ad0a0")}
+const TYPE_DARK := {"tatica": Color("#2a1050"), "artefato": Color("#4a3008"), "local": Color("#0a3a2a")}
+const KW_ICON := {"veneno": "ven", "aura": "aur", "eclipse": "ecl", "espelho": "esp", "eco": "eco", "renascer": "eco",
+	"derrubar": "der", "escudo": "esc", "guardiao": "esc", "protege": "esc", "bencao": "for", "forca": "for", "furia": "for",
+	"iniciativa": "pri", "emboscada": "pri", "visao": "pri", "ressonancia": "aur", "vinculo": "dip", "enxame": "col",
+	"roubo": "lad", "saque": "lad", "fortuna": "lad", "local_saque": "lad", "local_veneno": "ven", "local_forca": "for",
+	"sacrificio": "brj", "tributo": "brj", "despertar": "aur", "tempo": "aur", "silencio": "ecl", "anula_reliquias": "ecl",
+	"furtiva": "dip", "camuflagem": "dip", "disfarce": "dip", "tregua": "esc", "predador": "der", "contracaca": "der",
+	"ponto_extra": "col", "vigia": "pri"}
+
+## Provisional art for cards that have no painted art yet: the species (or type) colours, a soft sky and its glyph.
+func _provisional(c: Dictionary) -> Image:
+	var vp = SubViewport.new()
+	vp.size = Vector2i(FACE_W, FACE_H)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	var col: Color = G.SP[c.s].c if c.s != "" else TYPE_COL[c.t]
+	var dark: Color = G.SP[c.s].d if c.s != "" else TYPE_DARK[c.t]
+	var r2 = RandomNumberGenerator.new()
+	r2.seed = hash(c.id)
+	var cv = Control.new()
+	cv.size = Vector2(FACE_W, FACE_H)
+	vp.add_child(cv)
+	cv.draw.connect(func():
+		for i in FACE_H / 4:
+			var t = float(i) / (FACE_H / 4.0)
+			cv.draw_rect(Rect2(0, i * 4, FACE_W, 4), dark.darkened(0.55).lerp(col.darkened(0.25), pow(t, 1.6)))
+		for i in 60:
+			var p = Vector2(r2.randf() * FACE_W, r2.randf() * FACE_H * 0.6)
+			cv.draw_circle(p, r2.randf_range(0.8, 2.4), Color(1, 1, 1, r2.randf_range(0.2, 0.8)))
+		var mc = Vector2(FACE_W * 0.5, FACE_H * 0.47)
+		for i in 10:
+			cv.draw_circle(mc, 210 - i * 14, Color(col, 0.035 + i * 0.012))
+		if c.s != "":
+			_glyph(cv, c.s, mc, 120, Color(col.lightened(0.35), 0.9))
+		else:
+			_type_icon(cv, c.t, mc, 120, Color(col.lightened(0.35), 0.9))
+		# ground silhouette
+		var pts = PackedVector2Array([Vector2(0, FACE_H)])
+		for k in 17:
+			pts.append(Vector2(k * FACE_W / 16.0, FACE_H * 0.72 + sin(k * 1.3 + r2.randf() * 2.0) * 22))
+		pts.append(Vector2(FACE_W, FACE_H))
+		cv.draw_colored_polygon(pts, dark.darkened(0.6)))
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	var img = vp.get_texture().get_image()
+	vp.queue_free()
+	return img
+
+static func _type_icon(cv: Control, t: String, c: Vector2, r: float, col: Color) -> void:
+	match t:
+		"tatica":  # a lightning card: sudden, one-round effect
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.15, -r), c + Vector2(-r * 0.55, r * 0.1), c + Vector2(-r * 0.05, r * 0.1), c + Vector2(-r * 0.2, r), c + Vector2(r * 0.55, -r * 0.15), c + Vector2(r * 0.05, -r * 0.15)]), col)
+		"artefato":  # a cut gem: something that stays
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.8, -r * 0.3), c + Vector2(-r * 0.45, -r * 0.75), c + Vector2(r * 0.45, -r * 0.75), c + Vector2(r * 0.8, -r * 0.3), c + Vector2(0, r)]), col)
+			cv.draw_line(c + Vector2(-r * 0.8, -r * 0.3), c + Vector2(r * 0.8, -r * 0.3), Color(0, 0, 0, 0.35), r * 0.06)
+		"local":  # a mountain and a tower
+			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(-r, r * 0.7), c + Vector2(-r * 0.2, -r * 0.6), c + Vector2(r * 0.35, r * 0.1), c + Vector2(r * 0.6, -r * 0.2), c + Vector2(r, r * 0.7)]), col)
+			cv.draw_rect(Rect2(c + Vector2(r * 0.45, -r * 0.95), Vector2(r * 0.25, r * 0.8)), col)
+
+func _cost(cv: Control, p: Vector2, v: int, big := false) -> void:
+	var r = 38.0 if big else 30.0
+	var pts = PackedVector2Array([p + Vector2(0, -r), p + Vector2(r * 0.8, 0), p + Vector2(0, r), p + Vector2(-r * 0.8, 0)])
+	cv.draw_colored_polygon(pts, Color("#0e3a5a"))
+	var inner = PackedVector2Array()
+	for q in pts:
+		inner.append(p + (q - p) * 0.78)
+	cv.draw_colored_polygon(inner, Color("#3fc8ff"))
+	cv.draw_colored_polygon(PackedVector2Array([inner[0], inner[1], p]), Color("#9ff0ff"))
+	pts.append(pts[0])
+	cv.draw_polyline(pts, Color("#e6fbff"), 3.0, true)
+	var fs = 44 if big else 36
+	var w = syne.get_string_size(str(v), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	cv.draw_string_outline(syne, p + Vector2(-w / 2.0, fs * 0.36), str(v), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color("#062030"))
+	cv.draw_string(syne, p + Vector2(-w / 2.0, fs * 0.36), str(v), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1))
+
 func _compose(c: Dictionary, art: Image) -> Image:
 	var vp = SubViewport.new()
 	vp.size = Vector2i(FACE_W, FACE_H)
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
-	var S: Dictionary = G.SP[c.s]
-	var col: Color = S.c
-	var dark: Color = S.d
+	var is_ser: bool = c.t == "ser"
+	var col: Color = G.SP[c.s].c if is_ser else TYPE_COL[c.t]
+	var dark: Color = G.SP[c.s].d if is_ser else TYPE_DARK[c.t]
+	var kws: Array = c.kw
 	var cv = Control.new()
 	cv.size = Vector2(FACE_W, FACE_H)
 	vp.add_child(cv)
 	var tex = ImageTexture.create_from_image(art)
-	var A = G.AB.get(c.a, null) if c.a != "" else null
 	cv.draw.connect(func():
 		cv.draw_texture_rect(tex, Rect2(0, 0, FACE_W, FACE_H), false)
-		# top and bottom shade so text always reads over the art
 		for i in 60:
 			cv.draw_rect(Rect2(0, i * 3, FACE_W, 3), Color(0, 0, 0, 0.55 * (1.0 - i / 60.0)))
+		var lines = kws.size() if is_ser else 2
+		var shade_h = 330 if lines >= 2 else (270 if lines == 1 else 200)
 		for i in 110:
-			var y = FACE_H - 330 + i * 3
-			cv.draw_rect(Rect2(0, y, FACE_W, 3), Color(0, 0, 0, 0.92 * pow(i / 110.0, 1.2)))
-		# force number
-		var fs = 132 if c.f < 10 else 112
-		cv.draw_string_outline(syne, Vector2(30, 140), str(c.f), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 22, dark)
-		cv.draw_string(syne, Vector2(30, 140), str(c.f), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1))
-		# species badge
-		var bc = Vector2(FACE_W - 64, 66)
-		cv.draw_circle(bc, 40, dark)
-		cv.draw_arc(bc, 40, 0, TAU, 48, col, 5, true)
-		_glyph(cv, c.s, bc, 24, col)
-		# the two species this card hunts, under its badge
-		var hs: Array = G.hunts_list(c.s)
-		cv.draw_colored_polygon(PackedVector2Array([bc + Vector2(-7, 46), bc + Vector2(7, 46), bc + Vector2(0, 56)]), col)
-		for k in 2:
-			var pc = bc + Vector2(-21 + k * 42, 80)
-			var hsp: Dictionary = G.SP[hs[k]]
-			cv.draw_circle(pc, 18, hsp.d)
-			cv.draw_arc(pc, 18, 0, TAU, 32, hsp.c, 3, true)
-			_glyph(cv, hs[k], pc, 10, hsp.c)
+			var y = FACE_H - shade_h + i * shade_h / 110.0
+			cv.draw_rect(Rect2(0, y, FACE_W, shade_h / 110.0 + 1), Color(0, 0, 0, 0.93 * pow(i / 110.0, 1.1)))
+		if is_ser:
+			# strength: the big number that fights
+			var fs = 132 if c.f < 10 else 112
+			cv.draw_string_outline(syne, Vector2(30, 140), str(c.f), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 22, dark)
+			cv.draw_string(syne, Vector2(30, 140), str(c.f), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1))
+			_cost(cv, Vector2(66, 196), c.c)
+			# species badge and the two species it hunts
+			var bc = Vector2(FACE_W - 64, 66)
+			cv.draw_circle(bc, 40, dark)
+			cv.draw_arc(bc, 40, 0, TAU, 48, col, 5, true)
+			_glyph(cv, c.s, bc, 24, col)
+			var hs: Array = G.hunts_list(c.s)
+			cv.draw_colored_polygon(PackedVector2Array([bc + Vector2(-7, 46), bc + Vector2(7, 46), bc + Vector2(0, 56)]), col)
+			for k in 2:
+				var pc = bc + Vector2(-21 + k * 42, 80)
+				var hsp: Dictionary = G.SP[hs[k]]
+				cv.draw_circle(pc, 18, hsp.d)
+				cv.draw_arc(pc, 18, 0, TAU, 32, hsp.c, 3, true)
+				_glyph(cv, hs[k], pc, 10, hsp.c)
+		else:
+			_cost(cv, Vector2(62, 66), c.c, true)
+			var bc2 = Vector2(FACE_W - 64, 66)
+			cv.draw_circle(bc2, 40, dark)
+			cv.draw_arc(bc2, 40, 0, TAU, 48, col, 5, true)
+			_type_icon(cv, c.t, bc2, 26, col)
+			# type ribbon
+			var label: String = G.TYPES[c.t].to_upper()
+			var lw = syne_b.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+			var rb = Rect2(FACE_W / 2.0 - lw / 2.0 - 22, 40, lw + 44, 44)
+			cv.draw_rect(rb, dark)
+			cv.draw_rect(rb, col, false, 3)
+			cv.draw_string(syne_b, Vector2(rb.position.x + 22, 72), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col.lightened(0.4))
 		# name
-		var name_y = FACE_H - (120 if A else 70)
-		var ns = 44 if c.n.length() <= 14 else (38 if c.n.length() <= 17 else 33)
+		var name_y = FACE_H - (62 + 58 * lines)
+		var ns = 44 if c.n.length() <= 14 else (38 if c.n.length() <= 18 else 32)
 		cv.draw_string_outline(syne_b, Vector2(32, name_y), c.n, HORIZONTAL_ALIGNMENT_LEFT, FACE_W - 64, ns, 8, Color(0, 0, 0, 0.6))
 		cv.draw_string(syne_b, Vector2(32, name_y), c.n, HORIZONTAL_ALIGNMENT_LEFT, FACE_W - 64, ns, Color(1, 1, 1))
-		# ability: round = on reveal, square = in your field
-		if A:
-			var ic = Vector2(56, FACE_H - 62)
-			if A.k == "rev":
-				cv.draw_circle(ic, 26, Color("#6a3aa8"))
-			else:
-				cv.draw_rect(Rect2(ic - Vector2(26, 26), Vector2(52, 52)), Color("#2f5a9a"))
-			_ab_icon(cv, c.a, ic, 15, Color(1, 1, 1))
-			var tfs = 34 if A.t.length() <= 16 else 28
-			cv.draw_string(fig, Vector2(96, FACE_H - 50), A.t, HORIZONTAL_ALIGNMENT_LEFT, FACE_W - 120, tfs, Color("#f2ecfa"))
+		if is_ser:
+			# keywords: round icon = works when played; square = works as a Relíquia
+			for k in kws.size():
+				var kw: String = kws[k]
+				var kname: String = kw.split(":")[0]
+				var relic: bool = G.KW.get(kname, {}).get("relic", false)
+				var y = FACE_H - 58 - 58 * (kws.size() - 1 - k)
+				var ic = Vector2(56, y - 4)
+				if relic:
+					cv.draw_rect(Rect2(ic - Vector2(24, 24), Vector2(48, 48)), Color("#2f5a9a"))
+					cv.draw_rect(Rect2(ic - Vector2(24, 24), Vector2(48, 48)), Color("#9fc8ff"), false, 2)
+				else:
+					cv.draw_circle(ic, 24, Color("#6a3aa8"))
+					cv.draw_arc(ic, 24, 0, TAU, 32, Color("#d8b8ff"), 2, true)
+				_ab_icon(cv, KW_ICON.get(kname, "aur"), ic, 13, Color(1, 1, 1))
+				var nm: String = G.kw_name(kw)
+				var tx: String = G.kw_text(kw)
+				var nfs = 28
+				var tfs = 26
+				var avail = FACE_W - 96 - 52
+				while nfs > 18 and syne_b.get_string_size(nm + "  ", HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x + fig.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x > avail:
+					nfs -= 1
+					tfs -= 1
+				var nw = syne_b.get_string_size(nm + "  ", HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
+				cv.draw_string(syne_b, Vector2(94, y + 6), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color("#ffd98a") if not relic else Color("#a8d4ff"))
+				cv.draw_string(fig, Vector2(94 + nw, y + 6), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color("#f2ecfa"))
+		else:
+			# support cards: their rule in plain words, up to two lines
+			var txt: String = c.get("txt", "")
+			var tfs2 = 30
+			cv.draw_multiline_string(fig, Vector2(34, FACE_H - 112), txt, HORIZONTAL_ALIGNMENT_LEFT, FACE_W - 96, tfs2, 2, Color("#f2ecfa"))
 		# rarity gem
 		var rc = {"C": Color("#9a92a8"), "I": Color("#d0daf0"), "R": Color("#f0c35a"), "L": Color("#ff8de0")}[c.r]
 		var gp = Vector2(FACE_W - 40, FACE_H - 40)
 		cv.draw_colored_polygon(PackedVector2Array([gp + Vector2(0, -14), gp + Vector2(11, 0), gp + Vector2(0, 14), gp + Vector2(-11, 0)]), rc)
-		# frame
+		# frame (legendary cards get a double gold-pink frame)
 		cv.draw_rect(Rect2(6, 6, FACE_W - 12, FACE_H - 12), col, false, 12)
+		if c.r == "L":
+			cv.draw_rect(Rect2(16, 16, FACE_W - 32, FACE_H - 32), Color("#ff8de0"), false, 3)
 		cv.draw_rect(Rect2(14, 14, FACE_W - 28, FACE_H - 28), Color(0, 0, 0, 0.35), false, 3))
+
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	var img = vp.get_texture().get_image()
@@ -503,12 +619,10 @@ static func _glyph(cv: Control, s: String, c: Vector2, r: float, col: Color) -> 
 				pts.append(c + Vector2(cos(a), sin(a)) * r)
 			cv.draw_colored_polygon(pts, col)
 		"mur":
-			var pts2 = PackedVector2Array()
-			for i in 24:
-				var a = i * TAU / 24.0
-				var rr = r * 0.7
-				pts2.append(c + Vector2(cos(a) * rr, sin(a) * rr + r * 0.2))
-			pts2.append(c + Vector2(0, -r))
+			var pts2 = PackedVector2Array([c + Vector2(0, -r)])
+			for i in 21:
+				var a = -PI / 2 + 0.7 + i * (TAU - 1.4) / 20.0
+				pts2.append(c + Vector2(cos(a) * r * 0.7, sin(a) * r * 0.7 + r * 0.2))
 			cv.draw_colored_polygon(pts2, col)
 		"pyr":
 			cv.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.55, -r * 0.1), c + Vector2(r * 0.7, r * 0.45), c + Vector2(0, r), c + Vector2(-r * 0.7, r * 0.45), c + Vector2(-r * 0.55, -r * 0.1), c + Vector2(-r * 0.15, -r * 0.4)]), col)

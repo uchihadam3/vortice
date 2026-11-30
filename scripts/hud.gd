@@ -191,12 +191,18 @@ func _menu() -> void:
 	v.anchor_top = 1.0
 	v.anchor_bottom = 1.0
 	v.offset_left = 80
-	v.offset_top = -600
+	v.offset_top = -700
 	v.offset_bottom = -60
 	v.add_theme_constant_override("separation", 4)
 	c.add_child(v)
-	v.add_child(lab("VÓRTICE", 104, GOLD, f_syne))
-	v.add_child(lab("Porto Âmbar · demo jogável", 26, DIM, f_fig))
+	var logo = TextureRect.new()
+	logo.texture = load("res://assets/logo-vortice.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	logo.custom_minimum_size = Vector2(640, 261)
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(logo)
+	v.add_child(lab("Porto Âmbar · versão de teste", 24, DIM, f_fig))
 	var sp = Control.new()
 	sp.custom_minimum_size = Vector2(0, 24)
 	v.add_child(sp)

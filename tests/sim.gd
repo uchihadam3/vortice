@@ -1,68 +1,86 @@
 extends Node
-## Balance check: plays many headless matches between simple strategies and the real AI.
+## Balance check for the v3 engine: many headless matches between archetype decks and simple strategies.
 const Rules := preload("res://scripts/rules.gd")
 var total_rounds = 0
 
-func _pick(R, i: int, mode: String, known: Dictionary) -> String:
-	var h: Array = R.players[i].hand
-	match mode:
-		"maior":
-			var b = h[0]
-			for id in h:
-				if G.by_id[id].f > G.by_id[b].f:
-					b = id
-			return b
-		"aleatorio":
-			return h[randi() % h.size()]
-		_:
-			return R.ai_pick(i, known)
-
-func match_once(modes: Array, decks: Array) -> Array:
+func play_match(defs: Array) -> Array:
 	var R = Rules.new()
 	var pl: Array = []
-	for k in modes.size():
-		pl.append({"name": str(k), "deck": G.deck_of(decks[k]), "sp": decks[k]})
+	for d in defs:
+		pl.append({"name": d.name, "deck": G.deck_of(d.sp, d.arq), "sp": d.sp, "mode": d.get("mode", "ia")})
 	R.setup(pl)
 	var rounds = 0
 	while R.game_over().is_empty() and rounds < 60:
-		var plays: Array = []
-		plays.resize(modes.size())
+		R.start_round()
+		for i in pl.size():
+			if pl[i].mode == "ia":
+				var sup = R.ai_support(i)
+				if sup != "":
+					R.prepare(i, sup)
+		var order = R.turn_order()
+		var recs: Array = []
+		recs.resize(pl.size())
 		var known = {}
-		for i in R.turn_order():
-			plays[i] = _pick(R, i, modes[i], known)
-			known[i] = plays[i]
-		var out = R.resolve(plays)
+		for i in order:
+			var rec
+			match pl[i].mode:
+				"maior":
+					var opts: Array = R.players[i].hand.filter(func(x): return R.card(x).t == "ser" and R.can_pay(i, x))
+					if opts.is_empty():
+						rec = R.play_record(i, R.players[i].hand[0], true)
+					else:
+						opts.sort_custom(func(a, b): return R.card(a).f > R.card(b).f)
+						rec = R.play_record(i, opts[0])
+				"aleatorio":
+					var opts2: Array = R.players[i].hand.filter(func(x): return R.card(x).t == "ser" and R.can_pay(i, x))
+					rec = R.play_record(i, opts2[randi() % opts2.size()]) if opts2.size() > 0 else R.play_record(i, R.players[i].hand[0], true)
+				_:
+					rec = R.ai_pick(i, known)
+			recs[i] = rec
+			known[i] = rec
+		var out = R.resolve(recs, order)
 		if out.winner >= 0:
-			var opts = R.relic_options(out)
-			if opts.size() > 0:
-				R.set_relic(out.winner, R.ai_relic(out.winner, opts))
+			var opts3 = R.relic_options(out)
+			if opts3.size() > 0:
+				R.set_relic(out.winner, R.ai_relic(out.winner, opts3))
 		rounds += 1
 	total_rounds += rounds
 	return R.game_over()
 
 func _ready() -> void:
 	randomize()
-	var tests = [
-		[["maior", "ia"], [["hum", "vae"], ["vae", "pyr"]], "Maior sempre (você) x IA (Kessa)"],
-		[["ia", "maior"], [["hum", "vae"], ["vae", "pyr"]], "IA (você) x Maior sempre (Kessa)"],
-		[["ia", "ia"], [["hum", "vae"], ["vae", "pyr"]], "IA x IA (seu baralho x Kessa)"],
-		[["aleatorio", "ia"], [["hum", "vae"], ["vae", "pyr"]], "Aleatório x IA"],
-		[["maior", "ia", "ia", "ia"], [["hum", "vae"], ["mur", "nhu"], ["oss", "mur"], ["pyr", "nhu"]], "Maior sempre x 3 IA (mesa de 4)"],
-		[["ia", "ia", "ia", "ia"], [["hum", "vae"], ["mur", "nhu"], ["oss", "mur"], ["pyr", "nhu"]], "4 IA (mesa de 4)"],
-	]
-	for t in tests:
-		var wins = []
-		wins.resize(t[0].size())
-		wins.fill(0)
-		var ties = 0
-		var N = 400
+	var ARQ = {"hum": ["guarda", "mercadores", "capitaes"], "vae": ["espelhos", "prisma", "visao"], "oss": ["enxame", "sacrificio", "mineradores"],
+		"mur": ["veneno", "ladroes", "ecos"], "pyr": ["furia", "forja", "demolicao"], "nhu": ["eclipse", "ilusao", "silencio"]}
+	var N = int(OS.get_environment("SIM_N")) if OS.get_environment("SIM_N") != "" else 120
+	# strategies
+	for t in [["maior", "ia"], ["aleatorio", "ia"], ["ia", "ia"]]:
 		total_rounds = 0
+		var wins = [0, 0]
 		for k in N:
-			var w = match_once(t[0], t[1])
+			var w = play_match([{"name": "A", "sp": ["hum", "vae"], "arq": ["guarda", "prisma"], "mode": t[0]}, {"name": "B", "sp": ["hum", "vae"], "arq": ["guarda", "prisma"], "mode": t[1]}])
 			if w.size() == 1:
 				wins[w[0]] += 1
-			else:
-				ties += 1
-		var pct = wins.map(func(x): return "%d%%" % round(100.0 * x / N))
-		print("[sim] ", t[2], ": ", pct, " empates ", ties, " · rodadas por partida: ", "%.1f" % (float(total_rounds) / N))
+		print("[sim] %s x %s (mesmo baralho): %d%% x %d%% · %.1f rodadas" % [t[0], t[1], 100 * wins[0] / N, 100 * wins[1] / N, float(total_rounds) / N])
+	# each species (two of its archetypes) against every other
+	var sps: Array = G.ORDER
+	var score = {}
+	for s in sps:
+		score[s] = 0
+	var games = 0
+	for a in sps:
+		for b in sps:
+			if a >= b:
+				continue
+			var wa = 0
+			for k in N / 4:
+				var w = play_match([{"name": a, "sp": [a], "arq": ARQ[a]}, {"name": b, "sp": [b], "arq": ARQ[b]}])
+				if w.size() == 1:
+					if w[0] == 0:
+						score[a] += 1
+						wa += 1
+					else:
+						score[b] += 1
+			games += N / 4
+	for s in sps:
+		print("[sim] espécie %s: %d%% de vitórias" % [s, 100 * score[s] / (games * 2 / sps.size())])
 	get_tree().quit()

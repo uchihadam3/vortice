@@ -29,7 +29,7 @@ ser excelente sozinho antes de o mundo ser construído em volta dele.
 - **Baralho:** 30 cartas no formato Padrão (20 no formato Rápido). No máximo 3 cópias de cada carta;
   Lendárias só 1. As espécies podem ser misturadas livremente.
 - **Mão inicial:** 5 cartas. Cada rodada compra 1. A mão tem no máximo 7 cartas.
-- **Cristais:** a rodada N dá N cristais (até 7), que se renovam a cada rodada.
+- **Cristais:** a rodada N dá N+1 cristais (2 na primeira, até 7), que se renovam a cada rodada.
   Os cristais pagam o custo das cartas.
 - **Pontos:** cada carta ganha vale 1 ponto. Vence quem chegar primeiro a 15 pontos (18 na mesa de 3 ou 4 jogadores).
   Algumas Lendárias têm vitórias alternativas.

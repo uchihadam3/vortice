@@ -11,7 +11,7 @@ var arrow: Control
 var target = null          # Vector2 on screen, or a Callable returning one
 var big: Node3D = null     # the floating card
 var forced := ""           # card id the player must play this round
-const SCRIPT_NPC := {1: "oraculo", 2: "duelista"}
+const SCRIPT_NPC := {1: "recruta_vae", 2: "duelista"}
 
 func setup(duel) -> void:
 	d = duel
@@ -114,14 +114,13 @@ func _on_card(u: float, v: float) -> Callable:
 func anatomy() -> void:
 	big = d.make_card("doran")
 	d.add_child(big)
-	await say("Bem-vindo ao Vórtice!", "Antes do primeiro duelo, vamos conhecer uma carta. Esta é o Capitão Doran.")
-	await say("Número", "O número grande é a força da carta. No fim da rodada, o maior número vence.", _on_card(80, 90))
+	await say("Bem-vindo ao Vórtice!", "Antes do primeiro duelo, vamos conhecer uma carta. Este é o Capitão Doran.")
+	await say("Número", "O número grande é a força. No fim da rodada, entre as cartas que sobrarem, o maior número vence.", _on_card(80, 90))
+	await say("Custo", "O losango azul é o custo em CRISTAIS. A cada rodada você ganha mais cristais: 2, 3, 4... até 7. Cartas fortes custam caro.", _on_card(66, 196))
 	await say("Espécie", "Este símbolo é a espécie da carta: Humanos. A cor da borda também mostra a espécie.", _on_card(448, 66))
 	await say("Caça", "Embaixo do símbolo estão as duas espécies que ela CAÇA. Carta caçada sai da rodada, não importa o número!", _on_card(448, 146))
-	await say("Nome", "O nome do personagem.", _on_card(180, 580))
-	await say("Habilidade", "Ícone QUADRADO: é uma Relíquia. Se você ganhar esta carta, pode deixá-la virada para cima e ela funciona em todas as rodadas.", _on_card(56, 654))
-	d.set_face(big, "lina")
-	await say("Habilidade", "Ícone REDONDO: funciona só na hora em que a carta é revelada. A Lina, se perder, volta para a sua mão.", _on_card(56, 654))
+	await say("Relíquia", "Ícone QUADRADO: Guardião. Se você ganhar esta carta, pode virá-la para cima como RELÍQUIA: aí ela protege seus Humanos da caça em todas as rodadas.", _on_card(56, 596))
+	await say("Palavra-chave", "Ícone REDONDO: funciona quando a carta é jogada. Escudo: se empatar, esta carta vence.", _on_card(56, 654))
 	await say("Raridade", "O losango no canto mostra a raridade: cinza, prata, ouro e rosa.", _on_card(472, 676))
 	big.queue_free()
 	big = null
@@ -130,16 +129,16 @@ func anatomy() -> void:
 	await say("O círculo da caça", "Cada espécie caça outras duas. Verde: quem os Humanos caçam. Vermelho: quem caça os Humanos. Um 3 pode vencer um 9!", func(): return d.show_wheel.global_position + d.show_wheel.size * 0.5)
 	d.show_wheel.visible = false
 	d.show_wheel.set_focus("")
-	await say("Como se joga", "Cada um joga uma carta, um depois do outro, com a carta ABERTA. Quem joga depois vê as cartas da mesa e pode responder: caçar a carta do rival ou jogar um número maior.")
-	await say("Como se vence", "Quem vence a rodada leva TODAS as cartas da mesa: cada carta é 1 ponto. E quem venceu joga primeiro na rodada seguinte, exposto. Vamos treinar com a Kessa!")
+	await say("Como é uma rodada", "Primeiro a PREPARAÇÃO: cada um pode baixar uma carta de apoio virada para baixo. Depois cada um joga um SER, aberto, um depois do outro: quem joga depois vê a mesa e responde.")
+	await say("Como se vence", "Quem vence a rodada leva TODAS as cartas da mesa: cada carta é 1 ponto. Faça 15 pontos. Vamos treinar com a Kessa!")
 	hide_coach()
 
 ## The rigged opening: you hold these cards, Kessa holds the ones the lessons need.
 func rig_hands() -> void:
 	var me: Dictionary = d.R.players[0]
 	var kes: Dictionary = d.R.players[1]
-	_give(me, ["doran", "sora", "lina", "recruta_vae", "kade"])
-	_give(kes, ["oraculo", "duelista", "sirena", "recruta_pyr", "brasa"])
+	_give(me, ["doran", "kade", "lina", "t_reforco", "recruta_vae"])
+	_give(kes, ["recruta_vae", "duelista", "sirena", "recruta_pyr", "brasa"])
 
 func _give(p: Dictionary, ids: Array) -> void:
 	p.deck.append_array(p.hand)
@@ -162,16 +161,22 @@ func round_start(r: int) -> void:
 	match r:
 		1:
 			forced = "doran"
-			say("Rodada 1: responda com a caça", "A Kessa jogou primeiro: um Vael de número 9. Humanos CAÇAM Vael, então o 9 dela sai da rodada! Jogue o Capitão Doran: toque nele duas vezes.", _fan_point("doran"), false)
+			say("Rodada 1: cristais e caça", "Nesta rodada você tem 4 cristais (embaixo, à esquerda). A Kessa jogou um Vael de número 5, e Humanos CAÇAM Vael! Jogue o Capitão Doran (custo 4): toque nele duas vezes.", _fan_point("doran"), false)
 		2:
-			forced = "sora"
-			say("Rodada 2: quem venceu joga primeiro", "Você venceu, então agora joga primeiro e a Kessa vai ver sua carta. Sua Muralha protege seus Humanos da caça. Jogue a Diplomata Sora.", _fan_point("sora"), false)
+			forced = "kade"
+			say("Agora o Ser", "Sobraram 3 cristais: jogue o Mercenário Kade (custo 3). Você venceu a rodada passada, então joga primeiro e a Kessa vai responder vendo a sua carta.", _fan_point("kade"), false)
 		3:
 			forced = ""
-			await say("Agora é com você!", "A Muralha protegeu a Sora da caça, mas a Kessa respondeu com um 6 e venceu o 4. Quando você joga por último, olhe as cartas da mesa e pense: qual carta sua caça a deles, ou tem número maior?")
+			await say("Agora é com você!", "A Kessa jogou um Pyrr, que caça Humanos, mas a sua Relíquia Guardião protegeu o Kade, e a Tática deu +3. Cada rodada você ganha mais cristais. Se nenhum Ser couber neles, jogue uma SOMBRA: qualquer carta virada, número 0. Faça 15 pontos!")
 			hide_coach()
 			G.save.tutorial_done = true
 			G.persist()
+
+## Round 2 teaches the secret preparation with a Tática.
+func prep_start(r: int) -> void:
+	if r == 2:
+		forced = "t_reforco"
+		say("Preparação", "Antes dos Seres, cada um pode baixar UMA carta de apoio virada para baixo, em segredo. Esta Tática, Reforço, dá +3 à sua carta e só aparece na hora da batalha. Custa 2 dos seus 5 cristais: toque nela duas vezes.", _fan_point("t_reforco"), false)
 
 ## After each training round: what happened, in plain words.
 func explain(body: String) -> void:

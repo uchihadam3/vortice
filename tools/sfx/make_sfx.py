@@ -147,6 +147,17 @@ def build():
     parts += [(0.54, chord((48, 55, 60, 64), 1.4, 0.14, vib=0.004, bright=1.1)), (0.54, drum(0.6, 1.0, 110, 40)), (0.0, drum(0.25, 0.5)), (0.36, drum(0.25, 0.5))]
     parts += [(0.6 + i * 0.06, bell(NOTE(84 + [0, 4, 7, 12, 16, 19][i]), 0.9, 0.12, 2.5, 1, 4)) for i in range(6)]
     save('victory', mix(parts), 0.9, size=1.2, wet=0.3)
+    # ---- intro: studio logo (warm swell and a soft chime), cinematic rise, and the title hit
+    pad = [(0, tone(NOTE(n), NOTE(n), 4.5, 0.12, 'tri', 1.6, 0.6)) for n in (48, 55, 60, 64, 67)]
+    chime = [(1.9 + i * 0.11, bell(NOTE(n), 2.6, 0.16, 1.0, 1.3, 1.6)) for i, n in enumerate((79, 84, 88, 91))]
+    save('studio', mix(pad + chime + [(0, noise(3.5, 2000, 8000, 0.05, 1.5, 1.2, sweep=(3000, 11000)))]), 0.7, size=1.6, wet=0.45)
+    drone = [(0, tone(NOTE(n), NOTE(n) * 1.003, 9.0, 0.16, 'rich', 2.5, 0.25)) for n in (36, 43, 48)]
+    rise = [(5.5, noise(3.5, 200, 2000, 0.25, 3.0, 0.4, sweep=(1500, 9000)))]
+    sparks = [(1.0 + i * 0.6, bell(NOTE(84 + [0, 7, 12, 4, 16, 11, 19, 14][i % 8]), 2.0, 0.07, 3.0, 1.4, 2.2)) for i in range(12)]
+    save('cine', mix(drone + rise + sparks), 0.75, size=1.8, wet=0.4)
+    hit = [(0, drum(1.4, 1.0, 90, 32)), (0, noise(1.6, 60, 400, 0.5, 0.003, 2.2)), (0, chord((36, 43, 48, 55, 60, 64), 3.5, 0.12, vib=0.003, bright=1.15, a=0.02, rel=1.2))]
+    hit += [(0.05 + i * 0.05, bell(NOTE(84 + [0, 4, 7, 12, 16, 19, 24][i]), 2.4, 0.09, 2.5, 1, 2)) for i in range(7)]
+    save('title_hit', mix(hit), 0.9, size=2.0, wet=0.4)
 
 OUT = sys.argv[1]
 build()

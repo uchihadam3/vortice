@@ -1,0 +1,2226 @@
+[
+ {
+  "id": "doran",
+  "t": "ser",
+  "s": "hum",
+  "n": "Capitão Doran",
+  "r": "R",
+  "c": 4,
+  "f": 6,
+  "kw": [
+   "guardiao:hum",
+   "escudo"
+  ],
+  "arq": "guarda",
+  "arte": "capitão veterano com escudo de brasa, pôr do sol no porto",
+  "col": 1
+ },
+ {
+  "id": "lina",
+  "t": "ser",
+  "s": "hum",
+  "n": "Lina, Aprendiz",
+  "r": "C",
+  "c": 1,
+  "f": 2,
+  "kw": [
+   "eco"
+  ],
+  "arq": "mercadores",
+  "arte": "jovem aprendiz erguendo uma carta brilhante na rua ao anoitecer",
+  "col": 1
+ },
+ {
+  "id": "sora",
+  "t": "ser",
+  "s": "hum",
+  "n": "Diplomata Sora",
+  "r": "I",
+  "c": 2,
+  "f": 3,
+  "kw": [
+   "escudo",
+   "tregua"
+  ],
+  "arq": "guarda",
+  "arte": "diplomata serena de manto branco com pergaminho selado",
+  "col": 1
+ },
+ {
+  "id": "kade",
+  "t": "ser",
+  "s": "hum",
+  "n": "Mercenário Kade",
+  "r": "C",
+  "c": 3,
+  "f": 6,
+  "kw": [],
+  "arq": "capitaes",
+  "arte": "mercenário com lâmina de energia num beco de neon",
+  "col": 1
+ },
+ {
+  "id": "recruta_hum",
+  "t": "ser",
+  "s": "hum",
+  "n": "Recruta Humano",
+  "r": "C",
+  "c": 2,
+  "f": 5,
+  "kw": [],
+  "arq": "capitaes",
+  "arte": "recruta nervoso com lanterna no cais nebuloso",
+  "col": 1
+ },
+ {
+  "id": "guarda_porto",
+  "t": "ser",
+  "s": "hum",
+  "n": "Guarda do Porto",
+  "r": "C",
+  "c": 2,
+  "f": 4,
+  "kw": [
+   "camuflagem:pyr"
+  ],
+  "arq": "guarda",
+  "arte": "guarda com lança e capa de chuva no farol",
+  "col": 1
+ },
+ {
+  "id": "sentinela",
+  "t": "ser",
+  "s": "hum",
+  "n": "Sentinela da Muralha",
+  "r": "C",
+  "c": 3,
+  "f": 5,
+  "kw": [
+   "escudo"
+  ],
+  "arq": "guarda",
+  "arte": "sentinela no alto da muralha de pedra, tochas",
+  "col": 1
+ },
+ {
+  "id": "cambista",
+  "t": "ser",
+  "s": "hum",
+  "n": "Cambista do Mercado",
+  "r": "C",
+  "c": 1,
+  "f": 2,
+  "kw": [
+   "saque:1"
+  ],
+  "arq": "mercadores",
+  "arte": "cambista sorridente contando moedas de âmbar",
+  "col": 1
+ },
+ {
+  "id": "marinheira",
+  "t": "ser",
+  "s": "hum",
+  "n": "Marinheira Veterana",
+  "r": "C",
+  "c": 2,
+  "f": 4,
+  "kw": [
+   "iniciativa:1"
+  ],
+  "arq": "capitaes",
+  "arte": "marinheira puxando cordas no convés sob tempestade",
+  "col": 1
+ },
+ {
+  "id": "cartografo",
+  "t": "ser",
+  "s": "hum",
+  "n": "Cartógrafo",
+  "r": "C",
+  "c": 1,
+  "f": 1,
+  "kw": [
+   "visao"
+  ],
+  "arq": "mercadores",
+  "arte": "cartógrafo com mapas estelares e lupa",
+  "col": 1
+ },
+ {
+  "id": "contrabandista",
+  "t": "ser",
+  "s": "hum",
+  "n": "Contrabandista",
+  "r": "C",
+  "c": 2,
+  "f": 3,
+  "kw": [
+   "saque:1",
+   "eco"
+  ],
+  "arq": "mercadores",
+  "arte": "contrabandista escondendo caixas no cais à noite",
+  "col": 1
+ },
+ {
+  "id": "arqueira",
+  "t": "ser",
+  "s": "hum",
+  "n": "Arqueira das Docas",
+  "r": "I",
+  "c": 3,
+  "f": 5,
+  "kw": [
+   "iniciativa:2"
+  ],
+  "arq": "capitaes",
+  "arte": "arqueira mirando do topo de um mastro",
+  "col": 1
+ },
+ {
+  "id": "escudeiro",
+  "t": "ser",
+  "s": "hum",
+  "n": "Escudeiro Leal",
+  "r": "I",
+  "c": 2,
+  "f": 3,
+  "kw": [
+   "guardiao:hum"
+  ],
+  "arq": "guarda",
+  "arte": "escudeiro ajoelhado com escudo enorme",
+  "col": 1
+ },
+ {
+  "id": "banqueira",
+  "t": "ser",
+  "s": "hum",
+  "n": "Banqueira de Âmbar",
+  "r": "I",
+  "c": 3,
+  "f": 4,
+  "kw": [
+   "fortuna",
+   "saque:1"
+  ],
+  "arq": "mercadores",
+  "arte": "banqueira elegante num cofre cheio de âmbar",
+  "col": 1
+ },
+ {
+  "id": "almirante",
+  "t": "ser",
+  "s": "hum",
+  "n": "Almirante Voss",
+  "r": "I",
+  "c": 5,
+  "f": 8,
+  "kw": [
+   "iniciativa:2"
+  ],
+  "arq": "capitaes",
+  "arte": "almirante na proa do navio, vento e espuma",
+  "col": 1
+ },
+ {
+  "id": "inventora",
+  "t": "ser",
+  "s": "hum",
+  "n": "Inventora Yara",
+  "r": "I",
+  "c": 3,
+  "f": 4,
+  "kw": [
+   "despertar:2:4"
+  ],
+  "arq": "mercadores",
+  "arte": "inventora com braço mecânico e engrenagens",
+  "col": 1
+ },
+ {
+  "id": "juiz",
+  "t": "ser",
+  "s": "hum",
+  "n": "Juiz do Vórtice",
+  "r": "R",
+  "c": 4,
+  "f": 5,
+  "kw": [
+   "silencio"
+  ],
+  "arq": "guarda",
+  "arte": "juiz de torneio com toga e balança de cristal",
+  "col": 1
+ },
+ {
+  "id": "mara",
+  "t": "ser",
+  "s": "hum",
+  "n": "Mara, a Anfitriã",
+  "r": "R",
+  "c": 3,
+  "f": 4,
+  "kw": [
+   "fortuna",
+   "visao"
+  ],
+  "arq": "mercadores",
+  "arte": "dona da cantina servindo bebidas brilhantes",
+  "col": 1
+ },
+ {
+  "id": "yuna",
+  "t": "ser",
+  "s": "hum",
+  "n": "Yuna Hart",
+  "r": "R",
+  "c": 5,
+  "f": 7,
+  "kw": [
+   "iniciativa:3",
+   "saque:1"
+  ],
+  "arq": "capitaes",
+  "arte": "campeã humana com casaco longo e cartas voando",
+  "col": 1
+ },
+ {
+  "id": "aurelion",
+  "t": "ser",
+  "s": "hum",
+  "n": "Aurelion Voss",
+  "r": "L",
+  "c": 7,
+  "f": 9,
+  "kw": [
+   "iniciativa:3",
+   "roubo"
+  ],
+  "arq": "capitaes",
+  "arte": "primeiro campeão humano, armadura dourada, coroa de luz",
+  "col": 1
+ },
+ {
+  "id": "oraculo",
+  "t": "ser",
+  "s": "vae",
+  "n": "Oráculo de Prisma",
+  "r": "R",
+  "c": 6,
+  "f": 10,
+  "kw": [
+   "visao"
+  ],
+  "arq": "visao",
+  "arte": "oráculo de cristal com auréola e esfera de luz",
+  "col": 1
+ },
+ {
+  "id": "sirena",
+  "t": "ser",
+  "s": "vae",
+  "n": "Sirena Vael",
+  "r": "I",
+  "c": 3,
+  "f": 2,
+  "kw": [
+   "espelho"
+  ],
+  "arq": "espelhos",
+  "arte": "dançarina de cristal com fitas de seda rosa",
+  "col": 1
+ },
+ {
+  "id": "arquiteto",
+  "t": "ser",
+  "s": "vae",
+  "n": "Arquiteto de Luz",
+  "r": "R",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "bencao:vae:2"
+  ],
+  "arq": "prisma",
+  "arte": "engenheiro de cristal erguendo torre de luz",
+  "col": 1
+ },
+ {
+  "id": "eco_cristal",
+  "t": "ser",
+  "s": "vae",
+  "n": "Eco Cristalino",
+  "r": "C",
+  "c": 1,
+  "f": 1,
+  "kw": [
+   "eclipse"
+  ],
+  "arq": "espelhos",
+  "arte": "criaturinha de cristal abraçando gema na caverna",
+  "col": 1
+ },
+ {
+  "id": "recruta_vae",
+  "t": "ser",
+  "s": "vae",
+  "n": "Recruta Vael",
+  "r": "C",
+  "c": 2,
+  "f": 5,
+  "kw": [],
+  "arq": "prisma",
+  "arte": "soldado de cristal com escudo sob auroras",
+  "col": 1
+ },
+ {
+  "id": "aprendiz_luz",
+  "t": "ser",
+  "s": "vae",
+  "n": "Aprendiz de Luz",
+  "r": "C",
+  "c": 1,
+  "f": 3,
+  "kw": [],
+  "arq": "prisma",
+  "arte": "estudante de cristal com livro flutuante",
+  "col": 1
+ },
+ {
+  "id": "lapidador",
+  "t": "ser",
+  "s": "vae",
+  "n": "Lapidador",
+  "r": "C",
+  "c": 2,
+  "f": 4,
+  "kw": [
+   "vinculo:vae:1"
+  ],
+  "arq": "prisma",
+  "arte": "artesão lapidando um cristal gigante",
+  "col": 1
+ },
+ {
+  "id": "reflexo",
+  "t": "ser",
+  "s": "vae",
+  "n": "Reflexo",
+  "r": "C",
+  "c": 2,
+  "f": 2,
+  "kw": [
+   "espelho"
+  ],
+  "arq": "espelhos",
+  "arte": "figura feita de espelhos quebrados",
+  "col": 1
+ },
+ {
+  "id": "vigia_torre",
+  "t": "ser",
+  "s": "vae",
+  "n": "Vigia da Torre",
+  "r": "C",
+  "c": 2,
+  "f": 3,
+  "kw": [
+   "visao"
+  ],
+  "arq": "visao",
+  "arte": "vigia de cristal no alto da torre de luz",
+  "col": 1
+ },
+ {
+  "id": "prismatico",
+  "t": "ser",
+  "s": "vae",
+  "n": "Guerreiro Prismático",
+  "r": "C",
+  "c": 3,
+  "f": 6,
+  "kw": [],
+  "arq": "prisma",
+  "arte": "guerreiro de cristal multicolorido em pose de luta",
+  "col": 1
+ },
+ {
+  "id": "cantora",
+  "t": "ser",
+  "s": "vae",
+  "n": "Cantora de Cristal",
+  "r": "C",
+  "c": 1,
+  "f": 2,
+  "kw": [
+   "emboscada:2"
+  ],
+  "arq": "espelhos",
+  "arte": "cantora de cristal cuja voz vira notas de luz",
+  "col": 1
+ },
+ {
+  "id": "estilhaco",
+  "t": "ser",
+  "s": "vae",
+  "n": "Estilhaço",
+  "r": "I",
+  "c": 2,
+  "f": 3,
+  "kw": [
+   "contracaca"
+  ],
+  "arq": "espelhos",
+  "arte": "criatura feita de lascas afiadas",
+  "col": 1
+ },
+ {
+  "id": "guardiao_luz",
+  "t": "ser",
+  "s": "vae",
+  "n": "Guardião de Luz",
+  "r": "I",
+  "c": 4,
+  "f": 6,
+  "kw": [
+   "camuflagem:hum"
+  ],
+  "arq": "prisma",
+  "arte": "guardião alto com lança de luz",
+  "col": 1
+ },
+ {
+  "id": "mestra_espelhos",
+  "t": "ser",
+  "s": "vae",
+  "n": "Mestra dos Espelhos",
+  "r": "I",
+  "c": 4,
+  "f": 3,
+  "kw": [
+   "espelho",
+   "eco"
+  ],
+  "arq": "espelhos",
+  "arte": "feiticeira rodeada de espelhos flutuantes",
+  "col": 1
+ },
+ {
+  "id": "astronomo",
+  "t": "ser",
+  "s": "vae",
+  "n": "Astrônomo Vael",
+  "r": "I",
+  "c": 3,
+  "f": 4,
+  "kw": [
+   "vigia"
+  ],
+  "arq": "visao",
+  "arte": "astrônomo olhando o céu num telescópio de cristal",
+  "col": 1
+ },
+ {
+  "id": "farol",
+  "t": "ser",
+  "s": "vae",
+  "n": "Farol Vivo",
+  "r": "I",
+  "c": 5,
+  "f": 8,
+  "kw": [
+   "aura:1"
+  ],
+  "arq": "prisma",
+  "arte": "gigante de cristal com luz pulsando no peito",
+  "col": 1
+ },
+ {
+  "id": "seraphel",
+  "t": "ser",
+  "s": "vae",
+  "n": "Seraphel, a Primeira",
+  "r": "L",
+  "c": 6,
+  "f": 8,
+  "kw": [
+   "espelho",
+   "furtiva"
+  ],
+  "arq": "espelhos",
+  "arte": "primeira campeã mundial, asas de cristal",
+  "col": 1
+ },
+ {
+  "id": "quill",
+  "t": "ser",
+  "s": "vae",
+  "n": "Oráculo Quill",
+  "r": "R",
+  "c": 5,
+  "f": 7,
+  "kw": [
+   "visao",
+   "vigia"
+  ],
+  "arq": "visao",
+  "arte": "guardião de Cristália com pena de luz",
+  "col": 1
+ },
+ {
+  "id": "selene",
+  "t": "ser",
+  "s": "vae",
+  "n": "Selene Varr",
+  "r": "R",
+  "c": 6,
+  "f": 9,
+  "kw": [
+   "eclipse",
+   "furtiva"
+  ],
+  "arq": "visao",
+  "arte": "campeã mundial, cristal escuro e véu estrelado",
+  "col": 1
+ },
+ {
+  "id": "catedral",
+  "t": "ser",
+  "s": "vae",
+  "n": "Colosso da Catedral",
+  "r": "R",
+  "c": 7,
+  "f": 13,
+  "kw": [],
+  "arq": "prisma",
+  "arte": "colosso de cristal do tamanho de uma catedral",
+  "col": 1
+ },
+ {
+  "id": "kherra",
+  "t": "ser",
+  "s": "oss",
+  "n": "Rainha Kherra",
+  "r": "L",
+  "c": 7,
+  "f": 10,
+  "kw": [
+   "enxame:2",
+   "bencao:oss:1"
+  ],
+  "arq": "enxame",
+  "arte": "rainha da colmeia no trono dourado",
+  "col": 1
+ },
+ {
+  "id": "tok",
+  "t": "ser",
+  "s": "oss",
+  "n": "Operária Tok",
+  "r": "C",
+  "c": 1,
+  "f": 2,
+  "kw": [
+   "bencao:oss:1"
+  ],
+  "arq": "enxame",
+  "arte": "operária erguendo uma gema na mina",
+  "col": 1
+ },
+ {
+  "id": "kzik",
+  "t": "ser",
+  "s": "oss",
+  "n": "Soldado Kz'ik",
+  "r": "C",
+  "c": 3,
+  "f": 6,
+  "kw": [],
+  "arq": "enxame",
+  "arte": "guerreiro de quitina escura com lâmina curva",
+  "col": 1
+ },
+ {
+  "id": "escavadora",
+  "t": "ser",
+  "s": "oss",
+  "n": "Escavadora",
+  "r": "I",
+  "c": 2,
+  "f": 2,
+  "kw": [
+   "derrubar"
+  ],
+  "arq": "mineradores",
+  "arte": "escavadora com óculos rompendo a parede do túnel",
+  "col": 1
+ },
+ {
+  "id": "recruta_oss",
+  "t": "ser",
+  "s": "oss",
+  "n": "Recruta Ossari",
+  "r": "C",
+  "c": 2,
+  "f": 5,
+  "kw": [],
+  "arq": "enxame",
+  "arte": "jovem soldado correndo nos trilhos da mina",
+  "col": 1
+ },
+ {
+  "id": "larva",
+  "t": "ser",
+  "s": "oss",
+  "n": "Larva Dourada",
+  "r": "C",
+  "c": 0,
+  "f": 1,
+  "kw": [
+   "enxame:1"
+  ],
+  "arq": "enxame",
+  "arte": "larvinha dourada brilhante num favo",
+  "col": 1
+ },
+ {
+  "id": "zangao",
+  "t": "ser",
+  "s": "oss",
+  "n": "Zangão",
+  "r": "C",
+  "c": 1,
+  "f": 2,
+  "kw": [
+   "enxame:1"
+  ],
+  "arq": "enxame",
+  "arte": "zangão com asas zumbindo",
+  "col": 1
+ },
+ {
+  "id": "mineira",
+  "t": "ser",
+  "s": "oss",
+  "n": "Mineira de Âmbar",
+  "r": "C",
+  "c": 2,
+  "f": 3,
+  "kw": [
+   "despertar:1:3"
+  ],
+  "arq": "mineradores",
+  "arte": "mineira com picareta e lanterna",
+  "col": 1
+ },
+ {
+  "id": "obreira",
+  "t": "ser",
+  "s": "oss",
+  "n": "Obreira Fiel",
+  "r": "C",
+  "c": 1,
+  "f": 1,
+  "kw": [
+   "sacrificio:3"
+  ],
+  "arq": "sacrificio",
+  "arte": "operária carregando um favo nas costas",
+  "col": 1
+ },
+ {
+  "id": "guarda_favo",
+  "t": "ser",
+  "s": "oss",
+  "n": "Guarda do Favo",
+  "r": "C",
+  "c": 3,
+  "f": 5,
+  "kw": [
+   "vinculo:oss:1"
+  ],
+  "arq": "enxame",
+  "arte": "guarda com escudo hexagonal",
+  "col": 1
+ },
+ {
+  "id": "tunelador",
+  "t": "ser",
+  "s": "oss",
+  "n": "Tunelador",
+  "r": "C",
+  "c": 2,
+  "f": 4,
+  "kw": [
+   "camuflagem:hum"
+  ],
+  "arq": "mineradores",
+  "arte": "cavador emergindo do chão",
+  "col": 1
+ },
+ {
+  "id": "cuidadora",
+  "t": "ser",
+  "s": "oss",
+  "n": "Cuidadora da Ninhada",
+  "r": "I",
+  "c": 2,
+  "f": 2,
+  "kw": [
+   "saque:1",
+   "enxame:1"
+  ],
+  "arq": "enxame",
+  "arte": "cuidadora entre ovos luminosos",
+  "col": 1
+ },
+ {
+  "id": "mártir",
+  "t": "ser",
+  "s": "oss",
+  "n": "Mártir da Colmeia",
+  "r": "I",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "sacrificio:4"
+  ],
+  "arq": "sacrificio",
+  "arte": "guerreira envolta em luz âmbar",
+  "col": 1
+ },
+ {
+  "id": "engenheira",
+  "t": "ser",
+  "s": "oss",
+  "n": "Tok-Ra, Engenheira",
+  "r": "I",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "tempo"
+  ],
+  "arq": "mineradores",
+  "arte": "engenheira com óculos e ferramentas",
+  "col": 1
+ },
+ {
+  "id": "broca",
+  "t": "ser",
+  "s": "oss",
+  "n": "Broca Viva",
+  "r": "I",
+  "c": 4,
+  "f": 6,
+  "kw": [
+   "derrubar"
+  ],
+  "arq": "mineradores",
+  "arte": "máquina-inseto com broca na cabeça",
+  "col": 1
+ },
+ {
+  "id": "enxame_vivo",
+  "t": "ser",
+  "s": "oss",
+  "n": "Enxame Vivo",
+  "r": "I",
+  "c": 4,
+  "f": 5,
+  "kw": [
+   "enxame:2"
+  ],
+  "arq": "enxame",
+  "arte": "nuvem de mil insetinhos dourados",
+  "col": 1
+ },
+ {
+  "id": "general",
+  "t": "ser",
+  "s": "oss",
+  "n": "General Thrax",
+  "r": "R",
+  "c": 5,
+  "f": 7,
+  "kw": [
+   "enxame:2",
+   "escudo"
+  ],
+  "arq": "enxame",
+  "arte": "general de quatro braços com armadura",
+  "col": 1
+ },
+ {
+  "id": "sacerdotisa",
+  "t": "ser",
+  "s": "oss",
+  "n": "Sacerdotisa do Âmbar",
+  "r": "R",
+  "c": 4,
+  "f": 4,
+  "kw": [
+   "sacrificio:5",
+   "eco"
+  ],
+  "arq": "sacrificio",
+  "arte": "sacerdotisa com incenso dourado",
+  "col": 1
+ },
+ {
+  "id": "ancia",
+  "t": "ser",
+  "s": "oss",
+  "n": "Anciã da Mina",
+  "r": "R",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "tempo",
+   "saque:1"
+  ],
+  "arq": "mineradores",
+  "arte": "anciã com cristais nos ombros",
+  "col": 1
+ },
+ {
+  "id": "colosso_oss",
+  "t": "ser",
+  "s": "oss",
+  "n": "Colosso de Quitina",
+  "r": "C",
+  "c": 6,
+  "f": 10,
+  "kw": [
+   "enxame:1"
+  ],
+  "arq": "enxame",
+  "arte": "besouro colossal blindado",
+  "col": 1
+ },
+ {
+  "id": "bruxa",
+  "t": "ser",
+  "s": "mur",
+  "n": "Bruxa do Brejo",
+  "r": "I",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "veneno:3"
+  ],
+  "arq": "veneno",
+  "arte": "bruxa-sapo encapuzada com orbe venenoso",
+  "col": 1
+ },
+ {
+  "id": "gulo",
+  "t": "ser",
+  "s": "mur",
+  "n": "Gulo, o Mercador",
+  "r": "I",
+  "c": 2,
+  "f": 2,
+  "kw": [
+   "saque:1",
+   "roubo"
+  ],
+  "arq": "ladroes",
+  "arte": "sapo de cartola mostrando uma gema",
+  "col": 1
+ },
+ {
+  "id": "trapaceiro",
+  "t": "ser",
+  "s": "mur",
+  "n": "Sapo Trapaceiro",
+  "r": "C",
+  "c": 1,
+  "f": 2,
+  "kw": [
+   "eco"
+  ],
+  "arq": "ecos",
+  "arte": "sapo saltando com uma carta entre os dedos",
+  "col": 1
+ },
+ {
+  "id": "barao",
+  "t": "ser",
+  "s": "mur",
+  "n": "Barão do Lodo",
+  "r": "R",
+  "c": 5,
+  "f": 6,
+  "kw": [
+   "bencao:mur:2",
+   "veneno:2"
+  ],
+  "arq": "veneno",
+  "arte": "barão-sapo gordo no trono de raízes",
+  "col": 1
+ },
+ {
+  "id": "recruta_mur",
+  "t": "ser",
+  "s": "mur",
+  "n": "Recruta Murk",
+  "r": "C",
+  "c": 2,
+  "f": 5,
+  "kw": [],
+  "arq": "veneno",
+  "arte": "soldado-sapo com escudo na chuva",
+  "col": 1
+ },
+ {
+  "id": "girino",
+  "t": "ser",
+  "s": "mur",
+  "n": "Girino Ladino",
+  "r": "C",
+  "c": 0,
+  "f": 1,
+  "kw": [
+   "eco"
+  ],
+  "arq": "ecos",
+  "arte": "girino travesso com máscara",
+  "col": 1
+ },
+ {
+  "id": "herbalista",
+  "t": "ser",
+  "s": "mur",
+  "n": "Herbalista",
+  "r": "C",
+  "c": 1,
+  "f": 1,
+  "kw": [
+   "veneno:2"
+  ],
+  "arq": "veneno",
+  "arte": "sapa colhendo cogumelos luminosos",
+  "col": 1
+ },
+ {
+  "id": "batedor",
+  "t": "ser",
+  "s": "mur",
+  "n": "Batedor de Bolsos",
+  "r": "C",
+  "c": 2,
+  "f": 3,
+  "kw": [
+   "roubo"
+  ],
+  "arq": "ladroes",
+  "arte": "sapo rápido roubando uma bolsa",
+  "col": 1
+ },
+ {
+  "id": "coaxador",
+  "t": "ser",
+  "s": "mur",
+  "n": "Coaxador do Pântano",
+  "r": "C",
+  "c": 2,
+  "f": 4,
+  "kw": [
+   "aura:1"
+  ],
+  "arq": "veneno",
+  "arte": "sapo enorme coaxando ondas verdes",
+  "col": 1
+ },
+ {
+  "id": "lodo_vivo",
+  "t": "ser",
+  "s": "mur",
+  "n": "Lodo Vivo",
+  "r": "C",
+  "c": 2,
+  "f": 3,
+  "kw": [
+   "renascer"
+  ],
+  "arq": "ecos",
+  "arte": "massa de lodo com olhos",
+  "col": 1
+ },
+ {
+  "id": "pescador",
+  "t": "ser",
+  "s": "mur",
+  "n": "Pescador Murk",
+  "r": "C",
+  "c": 3,
+  "f": 6,
+  "kw": [],
+  "arq": "ladroes",
+  "arte": "sapo pescador com vara e lanterna",
+  "col": 1
+ },
+ {
+  "id": "feiticeira",
+  "t": "ser",
+  "s": "mur",
+  "n": "Feiticeira do Lodo",
+  "r": "I",
+  "c": 3,
+  "f": 2,
+  "kw": [
+   "veneno:3",
+   "aura:1"
+  ],
+  "arq": "veneno",
+  "arte": "feiticeira com caldeirão borbulhante",
+  "col": 1
+ },
+ {
+  "id": "receptador",
+  "t": "ser",
+  "s": "mur",
+  "n": "Receptador",
+  "r": "I",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "saque:2"
+  ],
+  "arq": "ladroes",
+  "arte": "sapo atrás de um balcão de objetos roubados",
+  "col": 1
+ },
+ {
+  "id": "espectro",
+  "t": "ser",
+  "s": "mur",
+  "n": "Espectro do Brejo",
+  "r": "I",
+  "c": 2,
+  "f": 2,
+  "kw": [
+   "eco",
+   "renascer"
+  ],
+  "arq": "ecos",
+  "arte": "sapo fantasma na névoa",
+  "col": 1
+ },
+ {
+  "id": "cobradora",
+  "t": "ser",
+  "s": "mur",
+  "n": "Cobradora",
+  "r": "I",
+  "c": 4,
+  "f": 5,
+  "kw": [
+   "roubo",
+   "escudo"
+  ],
+  "arq": "ladroes",
+  "arte": "sapa de óculos com livro de dívidas",
+  "col": 1
+ },
+ {
+  "id": "rainha_lirios",
+  "t": "ser",
+  "s": "mur",
+  "n": "Rainha dos Lírios",
+  "r": "I",
+  "c": 4,
+  "f": 6,
+  "kw": [
+   "camuflagem:pyr"
+  ],
+  "arq": "ecos",
+  "arte": "rainha-sapo sobre um lírio gigante",
+  "col": 1
+ },
+ {
+  "id": "mirra",
+  "t": "ser",
+  "s": "mur",
+  "n": "Mirra Tide",
+  "r": "R",
+  "c": 5,
+  "f": 6,
+  "kw": [
+   "roubo",
+   "saque:1"
+  ],
+  "arq": "ladroes",
+  "arte": "jogadora profissional com chapéu de abas largas",
+  "col": 1
+ },
+ {
+  "id": "grux",
+  "t": "ser",
+  "s": "mur",
+  "n": "Grux, o Primeiro Mercador",
+  "r": "L",
+  "c": 6,
+  "f": 7,
+  "kw": [
+   "roubo",
+   "fortuna"
+  ],
+  "arq": "ladroes",
+  "arte": "velho sapo dourado sobre pilha de tesouros",
+  "col": 1
+ },
+ {
+  "id": "pantanoso",
+  "t": "ser",
+  "s": "mur",
+  "n": "Gigante Pantanoso",
+  "r": "C",
+  "c": 5,
+  "f": 9,
+  "kw": [],
+  "arq": "veneno",
+  "arte": "sapo gigante coberto de musgo",
+  "col": 1
+ },
+ {
+  "id": "alquimista",
+  "t": "ser",
+  "s": "mur",
+  "n": "Alquimista Verde",
+  "r": "R",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "veneno:2",
+   "eco"
+  ],
+  "arq": "veneno",
+  "arte": "alquimista com frascos fumegantes",
+  "col": 1
+ },
+ {
+  "id": "ignar",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Ignar, o Forjador",
+  "r": "R",
+  "c": 5,
+  "f": 7,
+  "kw": [
+   "bencao:pyr:2",
+   "despertar:2:3"
+  ],
+  "arq": "forja",
+  "arte": "ferreiro de obsidiana martelando lâmina",
+  "col": 1
+ },
+ {
+  "id": "brasa",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Brasa Apagada",
+  "r": "C",
+  "c": 0,
+  "f": 1,
+  "kw": [
+   "eclipse"
+  ],
+  "arq": "furia",
+  "arte": "brasa pequena com lanterna nas cinzas",
+  "col": 1
+ },
+ {
+  "id": "duelista",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Duelista de Magma",
+  "r": "I",
+  "c": 3,
+  "f": 5,
+  "kw": [
+   "predador"
+  ],
+  "arq": "demolicao",
+  "arte": "esgrimista de rocha saltando sobre lava",
+  "col": 1
+ },
+ {
+  "id": "vulcanica",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Vulcânica",
+  "r": "I",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "veneno:3"
+  ],
+  "arq": "demolicao",
+  "arte": "feiticeira vulcânica arremessando orbe",
+  "col": 1
+ },
+ {
+  "id": "recruta_pyr",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Recruta Pyrr",
+  "r": "C",
+  "c": 2,
+  "f": 5,
+  "kw": [],
+  "arq": "forja",
+  "arte": "soldado de rocha com escudo entre colunas de basalto",
+  "col": 1
+ },
+ {
+  "id": "fagulha",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Fagulha",
+  "r": "C",
+  "c": 0,
+  "f": 2,
+  "kw": [],
+  "arq": "furia",
+  "arte": "faísca viva saltitante",
+  "col": 1
+ },
+ {
+  "id": "carvoeiro",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Carvoeiro",
+  "r": "C",
+  "c": 1,
+  "f": 2,
+  "kw": [
+   "furia:2"
+  ],
+  "arq": "furia",
+  "arte": "trabalhador de rocha com pá de carvão",
+  "col": 1
+ },
+ {
+  "id": "martelo",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Martelo de Basalto",
+  "r": "C",
+  "c": 3,
+  "f": 5,
+  "kw": [
+   "derrubar"
+  ],
+  "arq": "demolicao",
+  "arte": "guerreiro com martelo gigante",
+  "col": 1
+ },
+ {
+  "id": "aprendiz_forja",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Aprendiz da Forja",
+  "r": "C",
+  "c": 2,
+  "f": 3,
+  "kw": [
+   "despertar:2:4"
+  ],
+  "arq": "forja",
+  "arte": "aprendiz soprando fole na forja",
+  "col": 1
+ },
+ {
+  "id": "lava_viva",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Lava Viva",
+  "r": "C",
+  "c": 2,
+  "f": 4,
+  "kw": [
+   "furia:1"
+  ],
+  "arq": "furia",
+  "arte": "serpente de lava",
+  "col": 1
+ },
+ {
+  "id": "golem",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Golem de Obsidiana",
+  "r": "C",
+  "c": 4,
+  "f": 8,
+  "kw": [],
+  "arq": "forja",
+  "arte": "golem de obsidiana com rachaduras de fogo",
+  "col": 1
+ },
+ {
+  "id": "incendiaria",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Incendiária",
+  "r": "I",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "furia:3"
+  ],
+  "arq": "furia",
+  "arte": "jovem pyrr com cabelo de fogo selvagem",
+  "col": 1
+ },
+ {
+  "id": "demolidor",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Demolidor",
+  "r": "I",
+  "c": 4,
+  "f": 5,
+  "kw": [
+   "derrubar",
+   "predador"
+  ],
+  "arq": "demolicao",
+  "arte": "brutamontes derrubando uma torre",
+  "col": 1
+ },
+ {
+  "id": "fornalha",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Fornalha Ambulante",
+  "r": "I",
+  "c": 5,
+  "f": 6,
+  "kw": [
+   "tributo:5"
+  ],
+  "arq": "forja",
+  "arte": "fornalha com pernas",
+  "col": 1
+ },
+ {
+  "id": "kaelos",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Kaelos",
+  "r": "R",
+  "c": 5,
+  "f": 7,
+  "kw": [
+   "furia:3",
+   "predador"
+  ],
+  "arq": "furia",
+  "arte": "n.º 2 do mundo, chamas azuis",
+  "col": 1
+ },
+ {
+  "id": "fenix",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Fênix de Cinzas",
+  "r": "R",
+  "c": 4,
+  "f": 5,
+  "kw": [
+   "renascer",
+   "furia:2"
+  ],
+  "arq": "furia",
+  "arte": "ave de fogo renascendo das cinzas",
+  "col": 1
+ },
+ {
+  "id": "titan",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Titã da Caldeira",
+  "r": "R",
+  "c": 7,
+  "f": 12,
+  "kw": [
+   "derrubar"
+  ],
+  "arq": "demolicao",
+  "arte": "titã emergindo do vulcão",
+  "col": 1
+ },
+ {
+  "id": "ignis",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Ignis",
+  "r": "I",
+  "c": 4,
+  "f": 6,
+  "kw": [
+   "furia:2"
+  ],
+  "arq": "furia",
+  "arte": "duelista orgulhoso com capa vermelha",
+  "col": 1
+ },
+ {
+  "id": "ferreira",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Ferreira de Runas",
+  "r": "C",
+  "c": 3,
+  "f": 4,
+  "kw": [
+   "bencao:pyr:1"
+  ],
+  "arq": "forja",
+  "arte": "ferreira gravando runas incandescentes",
+  "col": 1
+ },
+ {
+  "id": "magmor",
+  "t": "ser",
+  "s": "pyr",
+  "n": "Magmor, o Indomável",
+  "r": "L",
+  "c": 7,
+  "f": 11,
+  "kw": [
+   "furia:3",
+   "derrubar"
+  ],
+  "arq": "demolicao",
+  "arte": "dragão de magma",
+  "col": 1
+ },
+ {
+  "id": "medusa",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Medusa do Vazio",
+  "r": "C",
+  "c": 1,
+  "f": 1,
+  "kw": [
+   "eclipse"
+  ],
+  "arq": "eclipse",
+  "arte": "água-viva violeta diante de um eclipse",
+  "col": 1
+ },
+ {
+  "id": "vidente",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Vidente Nhul",
+  "r": "R",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "vigia"
+  ],
+  "arq": "ilusao",
+  "arte": "vidente com orbe que mostra uma carta",
+  "col": 1
+ },
+ {
+  "id": "sonhador",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Sonhador",
+  "r": "I",
+  "c": 2,
+  "f": 1,
+  "kw": [
+   "espelho"
+  ],
+  "arq": "ilusao",
+  "arte": "nhul dormindo entre bolhas de sonho",
+  "col": 1
+ },
+ {
+  "id": "leviata",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Leviatã Nhul",
+  "r": "L",
+  "c": 7,
+  "f": 11,
+  "kw": [
+   "silencio",
+   "furtiva"
+  ],
+  "arq": "silencio",
+  "arte": "leviatã colossal coroado no abismo",
+  "col": 1
+ },
+ {
+  "id": "recruta_nhu",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Recruta Nhul",
+  "r": "C",
+  "c": 2,
+  "f": 5,
+  "kw": [],
+  "arq": "silencio",
+  "arte": "pequeno soldado nhul com lanterna",
+  "col": 1
+ },
+ {
+  "id": "bolha",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Bolha Errante",
+  "r": "C",
+  "c": 0,
+  "f": 0,
+  "kw": [
+   "eclipse",
+   "eco"
+  ],
+  "arq": "eclipse",
+  "arte": "bolha com um olho curioso",
+  "col": 1
+ },
+ {
+  "id": "sombra",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Sombra Viva",
+  "r": "C",
+  "c": 1,
+  "f": 2,
+  "kw": [
+   "disfarce"
+  ],
+  "arq": "ilusao",
+  "arte": "sombra sem forma com dois olhos",
+  "col": 1
+ },
+ {
+  "id": "mensageira",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Mensageira Estelar",
+  "r": "C",
+  "c": 2,
+  "f": 3,
+  "kw": [
+   "visao"
+  ],
+  "arq": "ilusao",
+  "arte": "nhul carregando cartas estelares",
+  "col": 1
+ },
+ {
+  "id": "tentaculo",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Tentáculo do Abismo",
+  "r": "C",
+  "c": 2,
+  "f": 4,
+  "kw": [
+   "camuflagem:mur"
+  ],
+  "arq": "silencio",
+  "arte": "tentáculo saindo de um portal",
+  "col": 1
+ },
+ {
+  "id": "eclipse_menor",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Arauto do Eclipse",
+  "r": "C",
+  "c": 2,
+  "f": 2,
+  "kw": [
+   "eclipse",
+   "escudo"
+  ],
+  "arq": "eclipse",
+  "arte": "arauto com sino escuro",
+  "col": 1
+ },
+ {
+  "id": "silente",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Monge Silente",
+  "r": "C",
+  "c": 3,
+  "f": 4,
+  "kw": [
+   "silencio"
+  ],
+  "arq": "silencio",
+  "arte": "monge nhul de olhos fechados",
+  "col": 1
+ },
+ {
+  "id": "nebulosa",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Nebulosa",
+  "r": "C",
+  "c": 3,
+  "f": 6,
+  "kw": [],
+  "arq": "silencio",
+  "arte": "nuvem estelar com rosto",
+  "col": 1
+ },
+ {
+  "id": "ilusionista",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Ilusionista",
+  "r": "I",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "disfarce",
+   "emboscada:2"
+  ],
+  "arq": "ilusao",
+  "arte": "ilusionista com cartola de estrelas",
+  "col": 1
+ },
+ {
+  "id": "devoradora",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Devoradora de Luz",
+  "r": "I",
+  "c": 3,
+  "f": 2,
+  "kw": [
+   "eclipse",
+   "veneno:2"
+  ],
+  "arq": "eclipse",
+  "arte": "criatura que suga luz das estrelas",
+  "col": 1
+ },
+ {
+  "id": "velamina",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Velâmina",
+  "r": "R",
+  "c": 4,
+  "f": 4,
+  "kw": [
+   "disfarce",
+   "visao"
+  ],
+  "arq": "ilusao",
+  "arte": "barwoman vidente com coroa de névoa",
+  "col": 1
+ },
+ {
+  "id": "nyxthal",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Nyx'thal",
+  "r": "R",
+  "c": 5,
+  "f": 6,
+  "kw": [
+   "silencio",
+   "aura:1"
+  ],
+  "arq": "silencio",
+  "arte": "antigo campeão envolto em silêncio",
+  "col": 1
+ },
+ {
+  "id": "portal",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Guardiã do Portal",
+  "r": "I",
+  "c": 4,
+  "f": 5,
+  "kw": [
+   "furtiva"
+  ],
+  "arq": "silencio",
+  "arte": "guardiã diante de um portal violeta",
+  "col": 1
+ },
+ {
+  "id": "estrela_morta",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Estrela Morta",
+  "r": "I",
+  "c": 4,
+  "f": 2,
+  "kw": [
+   "eclipse",
+   "saque:1"
+  ],
+  "arq": "eclipse",
+  "arte": "estrela apagada com anel",
+  "col": 1
+ },
+ {
+  "id": "ordem",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Agente da Ordem",
+  "r": "R",
+  "c": 3,
+  "f": 3,
+  "kw": [
+   "disfarce",
+   "roubo"
+  ],
+  "arq": "ilusao",
+  "arte": "agente encapuzado com o símbolo do eclipse",
+  "col": 1
+ },
+ {
+  "id": "abissal",
+  "t": "ser",
+  "s": "nhu",
+  "n": "Abissal",
+  "r": "C",
+  "c": 5,
+  "f": 9,
+  "kw": [],
+  "arq": "silencio",
+  "arte": "criatura gigante do vazio",
+  "col": 1
+ },
+ {
+  "id": "t_rede",
+  "t": "tatica",
+  "s": "",
+  "n": "Rede de Trégua",
+  "r": "C",
+  "c": 1,
+  "f": 0,
+  "kw": [
+   "tregua"
+  ],
+  "txt": "Ninguém caça nesta rodada.",
+  "col": 1
+ },
+ {
+  "id": "t_refugio",
+  "t": "tatica",
+  "s": "",
+  "n": "Refúgio",
+  "r": "C",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "protege"
+  ],
+  "txt": "Se sua carta for caçada, ela fica.",
+  "col": 1
+ },
+ {
+  "id": "t_reforco",
+  "t": "tatica",
+  "s": "",
+  "n": "Reforço",
+  "r": "C",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "forca:3"
+  ],
+  "txt": "Sua carta ganha +3.",
+  "col": 1
+ },
+ {
+  "id": "t_cilada",
+  "t": "tatica",
+  "s": "",
+  "n": "Cilada",
+  "r": "C",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "veneno:4"
+  ],
+  "txt": "O maior rival perde 4.",
+  "col": 1
+ },
+ {
+  "id": "t_retirada",
+  "t": "tatica",
+  "s": "",
+  "n": "Retirada",
+  "r": "C",
+  "c": 1,
+  "f": 0,
+  "kw": [
+   "eco"
+  ],
+  "txt": "Se perder, sua carta volta pra mão.",
+  "col": 1
+ },
+ {
+  "id": "t_contra",
+  "t": "tatica",
+  "s": "",
+  "n": "Contra-ataque",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "contracaca"
+  ],
+  "txt": "Se sua carta for caçada, a caçadora também sai.",
+  "col": 1
+ },
+ {
+  "id": "t_eclipse",
+  "t": "tatica",
+  "s": "",
+  "n": "Noite Súbita",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "eclipse"
+  ],
+  "txt": "Eclipse nesta rodada.",
+  "col": 1
+ },
+ {
+  "id": "t_furto",
+  "t": "tatica",
+  "s": "",
+  "n": "Bolso Furado",
+  "r": "C",
+  "c": 1,
+  "f": 0,
+  "kw": [
+   "saque:2"
+  ],
+  "txt": "Se vencer, compre 2.",
+  "col": 1
+ },
+ {
+  "id": "t_tempestade",
+  "t": "tatica",
+  "s": "",
+  "n": "Tempestade de Cristal",
+  "r": "R",
+  "c": 3,
+  "f": 0,
+  "kw": [
+   "anula_reliquias"
+  ],
+  "txt": "Nesta rodada as Relíquias não funcionam.",
+  "col": 1
+ },
+ {
+  "id": "t_espelho",
+  "t": "tatica",
+  "s": "",
+  "n": "Truque de Espelho",
+  "r": "I",
+  "c": 3,
+  "f": 0,
+  "kw": [
+   "espelho"
+  ],
+  "txt": "Sua carta copia o maior número.",
+  "col": 1
+ },
+ {
+  "id": "t_emboscada",
+  "t": "tatica",
+  "s": "",
+  "n": "Emboscada",
+  "r": "C",
+  "c": 1,
+  "f": 0,
+  "kw": [
+   "emboscada:4"
+  ],
+  "txt": "Se você jogar por último, +4.",
+  "col": 1
+ },
+ {
+  "id": "t_barreira",
+  "t": "tatica",
+  "s": "",
+  "n": "Barreira",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "furtiva"
+  ],
+  "txt": "Sua carta não pode ser caçada.",
+  "col": 1
+ },
+ {
+  "id": "t_nevoa",
+  "t": "tatica",
+  "s": "",
+  "n": "Névoa Tóxica",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "aura:2"
+  ],
+  "txt": "Todos os rivais perdem 2.",
+  "col": 1
+ },
+ {
+  "id": "t_dobro",
+  "t": "tatica",
+  "s": "",
+  "n": "Aposta Dobrada",
+  "r": "R",
+  "c": 3,
+  "f": 0,
+  "kw": [
+   "ponto_extra"
+  ],
+  "txt": "Se vencer, ganhe 1 ponto extra.",
+  "col": 1
+ },
+ {
+  "id": "t_maldicao",
+  "t": "tatica",
+  "s": "",
+  "n": "Maldição do Silêncio",
+  "r": "R",
+  "c": 3,
+  "f": 0,
+  "kw": [
+   "silencio"
+  ],
+  "txt": "Anula as palavras-chave dos rivais.",
+  "col": 1
+ },
+ {
+  "id": "t_empate",
+  "t": "tatica",
+  "s": "",
+  "n": "Mão do Vórtice",
+  "r": "C",
+  "c": 1,
+  "f": 0,
+  "kw": [
+   "escudo"
+  ],
+  "txt": "Se empatar, você vence.",
+  "col": 1
+ },
+ {
+  "id": "t_sabotagem",
+  "t": "tatica",
+  "s": "",
+  "n": "Sabotagem",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "derrubar"
+  ],
+  "txt": "Vire 1 Relíquia rival pra baixo agora.",
+  "col": 1
+ },
+ {
+  "id": "t_presa",
+  "t": "tatica",
+  "s": "",
+  "n": "Instinto de Presa",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "predador"
+  ],
+  "txt": "Sua carta também caça a espécie oposta.",
+  "col": 1
+ },
+ {
+  "id": "a_muralha",
+  "t": "artefato",
+  "s": "",
+  "n": "Muralha de Porto Âmbar",
+  "r": "R",
+  "c": 3,
+  "f": 0,
+  "kw": [
+   "guardiao:hum"
+  ],
+  "txt": "Seus Humanos não podem ser caçados.",
+  "col": 1
+ },
+ {
+  "id": "a_prisma",
+  "t": "artefato",
+  "s": "",
+  "n": "Prisma Eterno",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "bencao:vae:2"
+  ],
+  "txt": "Seus Vael +2.",
+  "col": 1
+ },
+ {
+  "id": "a_favo",
+  "t": "artefato",
+  "s": "",
+  "n": "Favo Real",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "bencao:oss:2"
+  ],
+  "txt": "Seus Ossari +2.",
+  "col": 1
+ },
+ {
+  "id": "a_caldeirao",
+  "t": "artefato",
+  "s": "",
+  "n": "Caldeirão do Lodo",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "bencao:mur:2"
+  ],
+  "txt": "Seus Murk +2.",
+  "col": 1
+ },
+ {
+  "id": "a_bigorna",
+  "t": "artefato",
+  "s": "",
+  "n": "Bigorna de Ignar",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "bencao:pyr:2"
+  ],
+  "txt": "Seus Pyrr +2.",
+  "col": 1
+ },
+ {
+  "id": "a_lente",
+  "t": "artefato",
+  "s": "",
+  "n": "Lente do Vazio",
+  "r": "R",
+  "c": 3,
+  "f": 0,
+  "kw": [
+   "vigia"
+  ],
+  "txt": "Você sempre joga por último.",
+  "col": 1
+ },
+ {
+  "id": "a_ampulheta",
+  "t": "artefato",
+  "s": "",
+  "n": "Ampulheta de Âmbar",
+  "r": "R",
+  "c": 3,
+  "f": 0,
+  "kw": [
+   "tempo"
+  ],
+  "txt": "+1 cristal por rodada.",
+  "col": 1
+ },
+ {
+  "id": "a_amuleto",
+  "t": "artefato",
+  "s": "",
+  "n": "Amuleto da Fortuna",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "fortuna"
+  ],
+  "txt": "Quando vencer, compre 1.",
+  "col": 1
+ },
+ {
+  "id": "l_cais",
+  "t": "local",
+  "s": "",
+  "n": "Cais de Porto Âmbar",
+  "r": "C",
+  "c": 1,
+  "f": 0,
+  "kw": [
+   "local_saque"
+  ],
+  "txt": "O vencedor de cada rodada compra 1.",
+  "col": 1
+ },
+ {
+  "id": "l_pantano",
+  "t": "local",
+  "s": "",
+  "n": "Pântano Venenoso",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "local_veneno"
+  ],
+  "txt": "Todo Veneno tira 2 a mais.",
+  "col": 1
+ },
+ {
+  "id": "l_vulcao",
+  "t": "local",
+  "s": "",
+  "n": "Boca do Vulcão",
+  "r": "I",
+  "c": 2,
+  "f": 0,
+  "kw": [
+   "local_forca"
+  ],
+  "txt": "Cartas de custo 4 ou mais ganham +2.",
+  "col": 1
+ },
+ {
+  "id": "l_vazio",
+  "t": "local",
+  "s": "",
+  "n": "Noite Eterna",
+  "r": "R",
+  "c": 3,
+  "f": 0,
+  "kw": [
+   "eclipse"
+  ],
+  "txt": "Enquanto estiver ativo, o menor número vence.",
+  "col": 1
+ }
+]

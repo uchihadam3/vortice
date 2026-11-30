@@ -25,6 +25,14 @@ var order: Array = []           # who plays this round, in turn
 var plays: Array = []           # card id per player once played (null = not yet)
 var slots: Array = []           # card node per player once played
 var turn_i = 0
+var prep_nodes: Array = []      # per player: the support card set face down this round (or null)
+var local_nodes: Array = []     # per player: their Local in play (or null)
+var sombra = false              # no Being fits your crystals: any card goes face down as a Sombra
+signal prep_done(h: int)        # fan index of the support card you prepared, -1 = pass
+var pass_btn: Button
+var crystal_box: VBoxContainer
+var crystal_lbl: Label
+var crystal_sub: Label
 var shown_score: Array = []     # what the scoreboard shows (counts up as won cards arrive)
 var mesa: HBoxContainer         # the cards already on the table this round, big enough to read
 var callout: VBoxContainer
@@ -84,7 +92,7 @@ func start(camera: Camera3D, table: Dictionary, me_seat: int, rivals: Array) -> 
 		tex[c.id] = load("res://assets/cards/%s.png" % c.id)
 	ground = table.pos
 	center = table.pos + Vector3(0, 0.82, 0)
-	var players: Array = [{"name": "Você", "me": true, "deck": G.deck_of(["hum", "vae"]), "sp": ["hum", "vae"]}]
+	var players: Array = [{"name": "Você", "me": true, "deck": G.player_deck(), "sp": G.STARTER.deck}]
 	var dirs: Array = [_dir(table.seats[me_seat] - table.pos)]
 	var bodies: Array = []
 	me_body = Alien.new()
@@ -93,7 +101,7 @@ func start(camera: Camera3D, table: Dictionary, me_seat: int, rivals: Array) -> 
 	bodies.append(me_body)
 	for r in rivals:
 		var info: Dictionary = G.NPCS[r.id]
-		players.append({"name": info.n, "npc": r.id, "me": false, "deck": G.deck_of(info.deck), "sp": info.deck})
+		players.append({"name": info.n, "npc": r.id, "me": false, "deck": G.deck_of(info.deck, info.get("arq", [])), "sp": info.deck})
 		dirs.append(_dir(table.seats[r.seat] - table.pos))
 		bodies.append(r.node)
 		npc_home.append({"node": r.node, "t": r.node.global_transform})
@@ -112,8 +120,11 @@ func start(camera: Camera3D, table: Dictionary, me_seat: int, rivals: Array) -> 
 		seats.append(s)
 		stack_nodes.append([])
 		relic_nodes.append([])
+		local_nodes.append(null)
 	R = Rules.new()
 	R.setup(players)
+	if tutorial:
+		R.crystal_bonus = 2
 	_build_ui()
 	_piles()
 	if tutorial:
@@ -204,6 +215,17 @@ func pot_pos(k: int) -> Vector3:
 	var r = 0.0 if k == 0 else 0.1
 	return center + Vector3(cos(a) * r, 0.004 + k * 0.002, sin(a) * r)
 
+## Support cards prepared this round lie face down beside the Being slot.
+func prep_pos(i: int) -> Vector3:
+	var d: Vector3 = seat_dirs[i]
+	var perp = Vector3(-d.z, 0, d.x)
+	return center + d * 0.42 + perp * -0.21 + Vector3(0, 0.003, 0)
+
+func local_pos(i: int) -> Vector3:
+	var d: Vector3 = seat_dirs[i]
+	var perp = Vector3(-d.z, 0, d.x)
+	return center + d * 0.16 + perp * 0.22 + Vector3(0, 0.004, 0)
+
 func pile_pos(i: int) -> Vector3:
 	var d: Vector3 = seat_dirs[i]
 	var perp = Vector3(-d.z, 0, d.x)
@@ -245,35 +267,171 @@ func _deal() -> void:
 		s.speed = 1.0
 
 # ---------------- rounds ----------------
+func _skill(p: int) -> int:
+	var npc = R.players[p].get("npc", "")
+	return G.NPCS[npc].get("skill", 6) if G.NPCS.has(npc) else 6
+
 func _next_round() -> void:
 	rounds += 1
 	seats[0].sel = -1
 	seats[0].hover = -1
 	if shown_score.is_empty():
-		for p in R.players:
-			shown_score.append(R.score(p))
-	_update_top()
+		for i in R.players.size():
+			shown_score.append(R.total(i))
+	var before: Array = R.players.map(func(p): return p.hand.size())
+	R.start_round()
 	play_btn.visible = false
+	pass_btn.visible = false
 	order = R.turn_order()
 	plays = []
 	plays.resize(seats.size())
 	slots = []
 	slots.resize(seats.size())
+	prep_nodes = []
+	prep_nodes.resize(seats.size())
 	turn_i = 0
 	_update_mesa()
+	_update_top()
+	# from the second round on, everyone draws one card from their own deck
+	var drew = false
+	for i in R.players.size():
+		if R.players[i].hand.size() > before[i]:
+			var c2 = make_card(R.players[i].hand.back() if i == 0 else "")
+			add_child(c2)
+			seats[i].draw_from(pile_pos(i), c2, flat_basis(seat_dirs[i], false))
+			drew = true
+	if drew:
+		await get_tree().create_timer(0.9).timeout
+	_sync_my_fan()
+	_crystal_pop()
 	for i in range(1, seats.size()):
 		seats[i].body.react("Spell_Simple_Idle" if randf() < 0.5 else "Idle_Talking", 0.7)
+	await _prepare()
 	_advance()
 
-## Players lay their cards one after another, face up; whoever plays later sees everything before them.
+## Secret preparation: each player may lay one support card face down (Tática, Artefato or Local).
+## Artefatos and Locais turn up once everyone is ready; Táticas stay hidden until the round is revealed.
+func _prepare() -> void:
+	for i in range(1, seats.size()):
+		var sup = "" if tut else R.ai_support(i)
+		if sup == "":
+			continue
+		var s = seats[i]
+		var idx = randi() % max(1, s.fan.size())
+		s.body.react("Interact", 1.0)
+		var node = await s.play_from_fan(idx, prep_pos(i), flat_basis(seat_dirs[i], false))
+		node.set_meta("id", "")
+		node.set_meta("secret", sup)
+		prep_nodes[i] = node
+		var res = R.prepare(i, sup)
+		if res.dropped != "":
+			_relic_down(i, res.dropped)
+		set_msg("%s preparou uma carta virada para baixo." % R.players[i].name)
+		await get_tree().create_timer(0.3).timeout
+	if not (tut and rounds == 1) and _has_support_play():
+		state = "prep"
+		seats[0].sel = -1
+		set_msg("Preparação: baixe uma carta de apoio virada para baixo, ou passe.")
+		pass_btn.visible = true
+		_mark_playable()
+		if tut and rounds == 2:
+			tut.prep_start(rounds)
+		var h: int = await prep_done
+		pass_btn.visible = false
+		play_btn.visible = false
+		_mark_playable(true)
+		if tut:
+			tut.hide_coach()
+		if h >= 0:
+			var id: String = R.players[0].hand[h]
+			state = "anim"
+			var node = await seats[0].play_from_fan(h, prep_pos(0), flat_basis(seat_dirs[0], false))
+			node.set_meta("secret", id)
+			prep_nodes[0] = node
+			var res = R.prepare(0, id)
+			if res.dropped != "":
+				_relic_down(0, res.dropped)
+			_sync_my_fan()
+			_update_crystals()
+	state = "anim"
+	# permanents turn face up for everyone
+	for i in prep_nodes.size():
+		var node = prep_nodes[i]
+		if node == null:
+			continue
+		var id: String = node.get_meta("secret")
+		var c: Dictionary = G.by_id[id]
+		if c.t == "tatica":
+			continue
+		set_face(node, id)
+		await seats[i].flip(node, flat_basis(seat_dirs[0], true))
+		var col: Color = Color("#f0b84a") if c.t == "artefato" else Color("#4ad0a0")
+		_pulse(node, col)
+		VFX.play(self, "magic_circle", node.global_position + Vector3(0, 0.005, 0), 0.34, col, 1.3, true)
+		G.sfx.play("relic", -3.0, 0.0)
+		_callout(c.n.to_upper(), "%s de %s: %s" % [G.TYPES[c.t], _who(i), c.txt], col)
+		prep_nodes[i] = null
+		if c.t == "artefato":
+			relic_nodes[i].append(node)
+			_layout_relics(i)
+		else:
+			if local_nodes[i] != null and is_instance_valid(local_nodes[i]):
+				seats[i].slide(local_nodes[i], local_nodes[i].global_transform, true)
+			local_nodes[i] = node
+			seats[i].slide(node, Transform3D(flat_basis(seat_dirs[0], true), local_pos(i)))
+		await _wait_step(1.6)
+	_update_top()
+
+func _has_support_play() -> bool:
+	for id in R.players[0].hand:
+		if _why_not(id, "prep") == "":
+			return true
+	return false
+
+## Why a card in your hand cannot be used right now ("" = it can).
+func _why_not(id: String, st := "") -> String:
+	if st == "":
+		st = state
+	var c: Dictionary = G.by_id[id]
+	var cr: int = R.players[0].crystals
+	if st == "prep":
+		if c.t == "ser":
+			return "Agora é a preparação: só Táticas, Artefatos e Locais. Os Seres entram na sua vez."
+		if c.c > cr:
+			return "%s custa %d cristais; você tem %d." % [c.n, c.c, cr]
+		if R.players[0].hand.size() <= 1:
+			return "Guarde pelo menos uma carta para jogar na sua vez."
+		return ""
+	if sombra:
+		return ""
+	if c.t != "ser":
+		return "Cartas de apoio só entram na preparação, no começo da rodada."
+	if c.c > cr:
+		return "%s custa %d cristais; você tem %d." % [c.n, c.c, cr]
+	return ""
+
+## Cards you cannot use right now look darker in your hand.
+func _mark_playable(reset := false) -> void:
+	var fan: Array = seats[0].fan
+	var hand: Array = R.players[0].hand
+	for i in fan.size():
+		var m: StandardMaterial3D = (fan[i].get_node("front") as MeshInstance3D).material_override
+		var ok = reset or i >= hand.size() or _why_not(hand[i]) == ""
+		m.albedo_color = Color(1, 1, 1) if ok else Color(0.42, 0.42, 0.48)
+
+## Players lay their Beings one after another, face up; whoever plays later sees everything before them.
 func _advance() -> void:
 	while turn_i < order.size():
 		var p: int = order[turn_i]
 		if p == 0:
 			state = "pick"
+			sombra = not R.players[0].hand.any(func(x): return R.card(x).t == "ser" and R.can_pay(0, x))
+			_mark_playable()
 			_update_preview()
-			_update_hints()
-			if turn_i == 0:
+			_update_crystals()
+			if sombra:
+				set_msg("Nenhum Ser cabe nos seus %d cristais: jogue qualquer carta virada para baixo (Sombra, número 0)." % R.players[0].crystals)
+			elif turn_i == 0:
 				set_msg("Você joga primeiro: sua carta fica aberta e os outros respondem a ela.")
 			elif turn_i == order.size() - 1:
 				set_msg("Sua vez, por último: você vê todas as cartas da mesa. Escolha bem.")
@@ -291,20 +449,43 @@ func _advance() -> void:
 		for j in plays.size():
 			if plays[j] != null:
 				known[j] = plays[j]
-		var id = ""
-		if tut and tut.npc_card(rounds) != "" and R.players[p].hand.has(tut.npc_card(rounds)):
-			id = tut.npc_card(rounds)
+		var rec: Dictionary
+		var forced: String = tut.npc_card(rounds) if tut else ""
+		if forced != "" and R.players[p].hand.has(forced):
+			rec = R.play_record(p, forced)
 		else:
-			id = R.ai_pick(p, known)
-		plays[p] = id
-		await _npc_play(p, id)
-		var c: Dictionary = G.by_id[id]
-		set_msg("%s jogou %s · %s %d" % [R.players[p].name, c.n, _sp(c.s), c.f])
+			rec = R.ai_pick(p, known, _skill(p))
+		plays[p] = rec
+		await _npc_play(p, rec)
+		if rec.shadow:
+			set_msg("%s jogou uma Sombra: carta virada, número 0." % R.players[p].name)
+		else:
+			var c: Dictionary = G.by_id[rec.c]
+			set_msg("%s jogou %s · %s %d" % [R.players[p].name, c.n, _sp(c.s), c.f + rec.boost])
 		_update_mesa()
 		turn_i += 1
 		await get_tree().create_timer(0.5).timeout
 	await get_tree().create_timer(0.4).timeout
-	await _reveal(slots, plays)
+	await _reveal()
+
+## Autotest helpers: play the first card that is allowed, or pass the preparation.
+func auto_play() -> void:
+	var hand: Array = R.players[0].hand
+	if tut and tut.forced != "" and hand.has(tut.forced):
+		_confirm(hand.find(tut.forced))
+		return
+	for i in min(hand.size(), seats[0].fan.size()):
+		if _why_not(hand[i]) == "":
+			_confirm(i)
+			return
+
+func auto_prep() -> void:
+	var hand: Array = R.players[0].hand
+	for i in min(hand.size(), seats[0].fan.size()):
+		if _why_not(hand[i]) == "" and randf() < 0.6:
+			prep_done.emit(i)
+			return
+	prep_done.emit(-1)
 
 func _input(e: InputEvent) -> void:
 	if state == "intro":
@@ -320,7 +501,7 @@ func _input(e: InputEvent) -> void:
 			if drag_moved > 14.0:
 				yaw = clamp(yaw - rel.x * 0.004, -1.2, 1.2)
 				pitch = clamp(pitch - rel.y * 0.003, -0.45, 0.4)
-		if state == "pick":
+		if state in ["pick", "prep"]:
 			_hover_at(e.position)
 	elif (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch:
 		if e is InputEventMouseButton and e.device == -1 and G.main and G.main.touch_mode:
@@ -328,11 +509,11 @@ func _input(e: InputEvent) -> void:
 		if e.pressed:
 			dragging = true
 			drag_moved = 0.0
-			if state == "pick":
+			if state in ["pick", "prep"]:
 				_hover_at(e.position)
 		else:
 			dragging = false
-			if drag_moved < 14.0 and state == "pick":
+			if drag_moved < 14.0 and state in ["pick", "prep"]:
 				_click_at(e.position)
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT:
 		dragging = e.pressed
@@ -386,21 +567,48 @@ func _hover_at(p: Vector2) -> void:
 
 func _click_at(p: Vector2) -> void:
 	var h = _card_under(p)
-	if h < 0:
+	if h < 0 or h >= R.players[0].hand.size():
 		return
-	if tut and tut.forced != "" and R.players[0].hand[h] != tut.forced:
-		set_msg("Nesta rodada de treino, jogue a carta que a seta mostra.")
-		G.sfx.play("lose", -14.0)
+	var id: String = R.players[0].hand[h]
+	if tut and tut.forced != "" and id != tut.forced:
+		set_msg("Neste treino, use a carta que a seta mostra.")
+		G.sfx.play_pitch("ui", -6.0, 0.6)
+		return
+	var why = _why_not(id)
+	if why != "":
+		set_msg(why)
+		G.sfx.play_pitch("ui", -6.0, 0.6)
+		var c0: Node3D = seats[0].fan[h]
+		var tw = create_tween()
+		var p0 = c0.position
+		for k in 3:
+			tw.tween_property(c0, "position", p0 + Vector3(0.006 * (1 if k % 2 == 0 else -1), 0, 0), 0.04)
+		tw.tween_property(c0, "position", p0, 0.04)
 		return
 	if h == seats[0].sel:
-		_play(h)
+		_confirm(h)
 		return
 	seats[0].sel = h
 	G.sfx.play("ui", -8.0)
-	var c: Dictionary = G.by_id[R.players[0].hand[h]]
-	set_msg("%s escolhida. Toque de novo nela ou em Jogar carta." % c.n)
+	var c: Dictionary = G.by_id[id]
+	if state == "prep":
+		play_btn.text = "Preparar"
+		set_msg("%s escolhida. Toque de novo nela ou em Preparar." % c.n)
+	elif sombra:
+		play_btn.text = "Jogar Sombra"
+		set_msg("%s vai virada para baixo, como Sombra (número 0)." % c.n)
+	else:
+		play_btn.text = "Jogar carta"
+		set_msg("%s escolhida. Toque de novo nela ou em Jogar carta." % c.n)
 	play_btn.visible = true
 	_update_preview()
+
+func _confirm(h: int) -> void:
+	if state == "prep":
+		G.sfx.play("ui", -6.0)
+		prep_done.emit(h)
+	elif state == "pick":
+		_play(h)
 
 func _play(i: int) -> void:
 	if state != "pick" or i < 0:
@@ -409,57 +617,64 @@ func _play(i: int) -> void:
 	play_btn.visible = false
 	preview.visible = false
 	set_msg("")
-	_clear_hints()
+	_mark_playable(true)
 	if tut:
 		tut.hide_coach()
-	plays[0] = R.players[0].hand[i]
+	var id: String = R.players[0].hand[i]
+	var rec: Dictionary = R.play_record(0, id, sombra)
+	plays[0] = rec
 	G.sfx.play("card_slide", -2.0)
-	slots[0] = await seats[0].play_from_fan(i, slot_pos(0), flat_basis(seat_dirs[0], true))
+	slots[0] = await seats[0].play_from_fan(i, slot_pos(0), flat_basis(seat_dirs[0], not sombra))
 	G.sfx.play("card_place", 0.0)
+	await _play_extras(0, rec)
 	_update_mesa()
+	_update_crystals()
 	turn_i += 1
 	_advance()
 
-func _npc_play(k: int, id: String) -> void:
+func _npc_play(k: int, rec: Dictionary) -> void:
 	var s = seats[k]
 	var idx = randi() % max(1, s.fan.size())
-	set_face(s.fan[idx], id)
+	if not rec.shadow:
+		set_face(s.fan[idx], rec.c)
 	s.body.react("Interact", 1.2)
 	G.sfx.play("card_slide", -4.0)
-	slots[k] = await s.play_from_fan(idx, slot_pos(k), flat_basis(seat_dirs[0], true))
+	slots[k] = await s.play_from_fan(idx, slot_pos(k), flat_basis(seat_dirs[0], true) if not rec.shadow else flat_basis(seat_dirs[k], false))
 	G.sfx.play("card_place", -1.0)
+	await _play_extras(k, rec)
 
-## Green glow = this card wins the round now; gold = it ties. Only when every other card is already on the table.
-func _update_hints() -> void:
-	_clear_hints()
-
-func _update_hints_unused() -> void:
-	var unknown = 0
-	for j in range(1, plays.size()):
-		if plays[j] == null:
-			unknown += 1
-	var fan: Array = seats[0].fan
-	var hand: Array = R.players[0].hand
-	for i in min(fan.size(), hand.size()):
-		var m: StandardMaterial3D = (fan[i].get_node("front") as MeshInstance3D).material_override
-		m.emission = Color(1, 1, 1)
-		m.emission_energy_multiplier = 0.04
-		if unknown == 0:
-			var hyp = plays.duplicate()
-			hyp[0] = hand[i]
-			var ev = R.evaluate(hyp)
-			if ev.winner == 0:
-				m.emission = Color(0.3, 1.0, 0.4)
-				m.emission_energy_multiplier = 0.45
-			elif ev.tie.has(0):
-				m.emission = Color(1.0, 0.8, 0.3)
-				m.emission_energy_multiplier = 0.35
-
-func _clear_hints() -> void:
-	for c in seats[0].fan:
-		var m: StandardMaterial3D = (c.get_node("front") as MeshInstance3D).material_override
-		m.emission = Color(1, 1, 1)
-		m.emission_energy_multiplier = 0.04
+## Despertar and Sacrifício happen as the card lands: a crystal burst or a card thrown away from the hand.
+func _play_extras(k: int, rec: Dictionary) -> void:
+	if rec.shadow:
+		_tag(slots[k].global_position, "SOMBRA", Color(0.7, 0.7, 0.8))
+		return
+	var kw: Array = G.by_id[rec.c].kw
+	if rec.sac != "":
+		var s = seats[k]
+		var idx = -1
+		for j in s.fan.size():
+			if (k == 0 and s.fan[j].get_meta("id") == rec.sac) or (k != 0 and idx < 0):
+				idx = j
+		if idx >= 0:
+			var c: Node3D = s.fan[idx]
+			s.fan.remove_at(idx)
+			var gt = c.global_transform
+			c.get_parent().remove_child(c)
+			add_child(c)
+			c.global_transform = gt
+			set_face(c, rec.sac)
+			_burst(c.global_position, Color(1.0, 0.45, 0.25), 20)
+			s.slide(c, Transform3D(flat_basis(seat_dirs[0], true), slot_pos(k) + seat_dirs[k] * 0.16 + Vector3(0, 0.04, 0)), true)
+		G.sfx.play("shatter", -6.0)
+		_float(slots[k].global_position + Vector3(0, 0.06, 0), "SACRIFÍCIO +%d" % R.kw_val(kw, "sacrificio"), Color(1.0, 0.55, 0.3), 70)
+		await get_tree().create_timer(0.7).timeout
+	var dz = R.kw_val(kw, "despertar", 2)
+	if R.has_kw(kw, "despertar") and rec.boost >= dz and dz > 0 and (rec.sac == "" or rec.boost > R.kw_val(kw, "sacrificio")):
+		VFX.play(self, "magic_circle", slots[k].global_position + Vector3(0, 0.005, 0), 0.34, Color(0.4, 0.85, 1.0), 1.3, true)
+		_burst(slots[k].global_position, Color(0.4, 0.85, 1.0), 30)
+		G.sfx.play("magic", -3.0)
+		_float(slots[k].global_position + Vector3(0, 0.06, 0), "DESPERTAR +%d" % dz, Color(0.45, 0.88, 1.0), 70)
+		await get_tree().create_timer(0.7).timeout
 
 ## The cards already played this round, shown big at the top left so they can be read on any screen.
 func _update_mesa() -> void:
@@ -472,13 +687,13 @@ func _update_mesa() -> void:
 			var v = VBoxContainer.new()
 			v.add_theme_constant_override("separation", 2)
 			var tr = TextureRect.new()
-			tr.texture = tex[plays[p]]
+			tr.texture = back_tex if plays[p].shadow else tex[plays[p].c]
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.custom_minimum_size = Vector2(104, 146)
 			v.add_child(tr)
 			var l = Label.new()
-			l.text = _who(p)
+			l.text = _who(p) + (" +%d" % plays[p].boost if plays[p].boost > 0 else "")
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.add_theme_font_override("font", f_syne)
 			l.add_theme_font_size_override("font_size", 18)
@@ -488,11 +703,40 @@ func _update_mesa() -> void:
 			mesa.add_child(v)
 	mesa.visible = any
 
-## The round plays out on the table with as little text as possible: cards flip, magic flies between them,
+func _clear_hints() -> void:
+	for c in seats[0].fan:
+		var m: StandardMaterial3D = (c.get_node("front") as MeshInstance3D).material_override
+		m.emission = Color(1, 1, 1)
+		m.emission_energy_multiplier = 0.04
+
+const FX_COL := {"veneno": Color(0.55, 1.0, 0.35), "aura": Color(0.6, 1.0, 0.55), "silencio": Color(0.78, 0.78, 0.88),
+	"espelho": Color(0.85, 0.9, 1.0), "vortice": Color(1.0, 0.78, 0.4), "local": Color(0.3, 0.85, 0.65), "furia": Color(1.0, 0.4, 0.3),
+	"iniciativa": Color(1.0, 0.9, 0.5), "emboscada": Color(0.65, 0.45, 1.0), "vinculo": Color(1.0, 0.6, 0.85), "reforco": Color(0.72, 0.5, 1.0),
+	"enxame": Color(1.0, 0.6, 0.2)}
+const FX_NAME := {"vortice": "Vórtice", "local": "Local", "reforco": "Reforço", "bencao": "Bênção"}
+
+func _fx_source(st: Dictionary) -> Node3D:
+	var src: String = st.get("src", "")
+	if src != "":
+		var r = _find(relic_nodes[st.p], src)
+		if r:
+			return r
+		var pn = prep_nodes[st.p]
+		if pn != null and is_instance_valid(pn) and pn.get_meta("secret", "") == src:
+			return pn
+	if st.kind == "vortice" and pot_nodes.size() > 0:
+		return pot_nodes[0]
+	if st.kind == "local":
+		for ln in local_nodes:
+			if ln != null and is_instance_valid(ln):
+				return ln
+	return slots[st.p]
+
+## The round plays out on the table with as little text as possible: traps flip, magic flies between cards,
 ## hunters strike their prey, numbers float over the cards, and the winner lights up.
-func _reveal(slots: Array, plays: Array) -> void:
+func _reveal() -> void:
 	state = "show"
-	var out: Dictionary = R.resolve(plays)
+	var out: Dictionary = R.resolve(plays, order)
 	var n = slots.size()
 	top_view = true
 	set_msg("")
@@ -503,32 +747,49 @@ func _reveal(slots: Array, plays: Array) -> void:
 	await get_tree().create_timer(0.3).timeout
 	var labels: Array = []
 	for i in n:
-		_burst(slots[i].global_position, G.SP[G.by_id[plays[i]].s].c, 18)
-		VFX.play(self, "magic_circle", slots[i].global_position + Vector3(0, 0.004, 0), 0.4, G.SP[G.by_id[plays[i]].s].c, 1.6, true, -seat_dirs[i])
-		labels.append(_num_label(i, G.by_id[plays[i]].f))
+		var col0: Color = Color(0.6, 0.6, 0.7) if plays[i].shadow else G.SP[G.by_id[plays[i].c].s].c
+		_burst(slots[i].global_position, col0, 18)
+		VFX.play(self, "magic_circle", slots[i].global_position + Vector3(0, 0.004, 0), 0.4, col0, 1.6, true, -seat_dirs[i])
+		labels.append(_num_label(i, 0 if plays[i].shadow else G.by_id[plays[i].c].f + plays[i].boost))
 	await _wait_step(1.6)
+	# ---- traps: the hidden Táticas turn over
+	var traps: Array = out.steps.filter(func(st): return st.k == "trap")
+	if traps.size() > 0:
+		_steps(1)
+	for st in traps:
+		var node = prep_nodes[st.p]
+		var tc: Dictionary = G.by_id[st.src]
+		if node != null and is_instance_valid(node):
+			set_face(node, st.src)
+			node.set_meta("secret", st.src)
+			await seats[st.p].flip(node, flat_basis(seat_dirs[0], true))
+			_pulse(node, Color(0.72, 0.45, 1.0))
+			VFX.play(self, "magic_circle", node.global_position + Vector3(0, 0.005, 0), 0.36, Color(0.72, 0.45, 1.0), 1.3, true)
+			_burst(node.global_position, Color(0.72, 0.45, 1.0), 30)
+		G.sfx.play("magic", -1.0)
+		_callout("TÁTICA!", "%s · %s: %s" % [_who(st.p), tc.n, tc.txt], Color(0.8, 0.6, 1.0))
+		await _wait_step(1.8)
 	# ---- 1 · effects: magic flies from its source to the card it changes
 	var fx: Array = out.steps.filter(func(st): return st.k == "fx")
 	if fx.size() > 0:
 		_steps(1)
 	for st in fx:
-		var from_node: Node3D = slots[st.p]
-		var col = Color(0.75, 0.5, 1.0)
-		if st.where == "relic":
-			from_node = _find(relic_nodes[st.p], st.src)
-			col = G.SP[G.by_id[st.src].s].c
-		elif st.where == "pot":
-			from_node = _find(pot_nodes, st.src)
-			col = Color(1.0, 0.78, 0.4)
-		elif st.a == "ven":
-			col = Color(0.55, 1.0, 0.35)
-		elif st.a == "esp":
-			col = Color(0.85, 0.85, 1.0)
-		if from_node == null:
-			from_node = slots[st.p]
+		var from_node: Node3D = _fx_source(st)
+		var kind: String = st.kind
+		var col: Color = FX_COL.get(kind, Color(0.75, 0.5, 1.0))
+		if kind == "bencao" and st.src != "":
+			col = G.SP[G.by_id[slots[st.p].get_meta("id")].s].c if slots[st.p].get_meta("id") != "" else col
+		var nm: String = FX_NAME.get(kind, G.KW.get(kind, {"n": kind}).n)
 		_pulse(from_node, col)
 		VFX.play(self, "magic_circle", from_node.global_position + Vector3(0, 0.005, 0), 0.34, col, 1.3, true)
-		G.sfx.play("poison" if st.a == "ven" else "magic", -3.0)
+		_float(from_node.global_position + Vector3(0, 0.07, 0), nm.to_upper(), col, 64)
+		G.sfx.play("poison" if kind in ["veneno", "aura"] else ("eclipse" if kind == "silencio" else "magic"), -3.0)
+		if kind == "silencio":
+			_callout("SILÊNCIO", "as palavras-chave das outras cartas não funcionam nesta rodada", col)
+			for j in n:
+				if j != st.p:
+					_tint(slots[j], col)
+					_tag(slots[j].global_position, "CALADA", col)
 		await get_tree().create_timer(0.35).timeout
 		for ch in st.changes:
 			var target: Node3D = slots[ch.p]
@@ -540,15 +801,19 @@ func _reveal(slots: Array, plays: Array) -> void:
 				VFX.play(self, "poison", target.global_position + Vector3(0, 0.08, 0), 0.38, Color(1, 1, 1), 1.3)
 			else:
 				VFX.play(self, "buff", target.global_position + Vector3(0, 0.09, 0), 0.32, col, 1.2)
-			_tint(target, col)
-			if ch.to > ch.from:
 				G.sfx.play("tick_up", -4.0, 0.0)
+			_tint(target, col)
 			_change_label(labels[ch.p], ch.from, ch.to)
-		await _wait_step(1.5)
+		await _wait_step(1.4)
 		_clear_fx()
 	# ---- 2 · hunt: the hunter leaps at its prey and the result shows at once
 	var hunt: Dictionary = out.steps.filter(func(st): return st.k == "hunt")[0]
-	if hunt.pairs.size() > 0 or hunt.blocked.size() > 0:
+	if hunt.truce:
+		_steps(2)
+		_callout("TRÉGUA", "ninguém caça nesta rodada: vale só o número", Color(0.75, 0.95, 1.0))
+		G.sfx.play("glass_clink", -2.0)
+		await _wait_step(1.6)
+	elif hunt.pairs.size() > 0 or hunt.blocked.size() > 0:
 		_steps(2)
 		show_wheel.visible = true
 		await get_tree().create_timer(0.4).timeout
@@ -557,7 +822,8 @@ func _reveal(slots: Array, plays: Array) -> void:
 			await _wait_step(1.6)
 		var gone: Array = []
 		for pr in hunt.pairs:
-			await _attack(slots[pr.a], slots[pr.b], G.SP[G.by_id[plays[pr.a]].s].c, false)
+			var hs: String = G.by_id[plays[pr.a].c].s
+			await _attack(slots[pr.a], slots[pr.b], G.SP[hs].c, false)
 			if hunt.cycle:
 				_burst(slots[pr.b].global_position, Color(1, 1, 1), 18)
 				_tag(slots[pr.b].global_position, "ANULADA", Color(0.85, 0.85, 1.0))
@@ -565,24 +831,31 @@ func _reveal(slots: Array, plays: Array) -> void:
 				gone.append(pr.b)
 				_knock_out(slots[pr.b])
 				labels[pr.b].modulate = Color(1, 1, 1, 0.25)
-				_tag(slots[pr.b].global_position, "CAÇADA", Color(1.0, 0.35, 0.3))
-				_callout("CAÇADA!", "%s de %s caça %s de %s: sai da rodada" % [_sp(G.by_id[plays[pr.a]].s), _who(pr.a), _sp(G.by_id[plays[pr.b]].s), _who(pr.b)], Color(1.0, 0.4, 0.3))
+				if pr.get("counter", false):
+					_tag(slots[pr.b].global_position, "CONTRA-CAÇA", Color(1.0, 0.55, 0.3))
+					_callout("CONTRA-CAÇA!", "a carta caçada levou a caçadora junto", Color(1.0, 0.55, 0.3))
+				else:
+					_tag(slots[pr.b].global_position, "CAÇADA", Color(1.0, 0.35, 0.3))
+					_callout("CAÇADA!", "%s de %s caça %s de %s: sai da rodada" % [_sp(hs), _who(pr.a), _sp(G.by_id[plays[pr.b].c].s), _who(pr.b)], Color(1.0, 0.4, 0.3))
 			await _wait_step(1.3)
 		for pr in hunt.blocked:
-			var wall = _find(relic_nodes[pr.b], pr.src)
+			var wall = _find(relic_nodes[pr.b], pr.src) if pr.src != "" else null
 			if wall:
 				_pulse(wall, Color(0.55, 0.85, 1.0))
-			await _attack(slots[pr.a], slots[pr.b], G.SP[G.by_id[plays[pr.a]].s].c, true)
-			_tag(slots[pr.b].global_position, "PROTEGIDA", Color(0.55, 0.85, 1.0))
-			_callout("BLOQUEADO!", "a Muralha de %s protege a carta da caça" % _who(pr.b), Color(0.55, 0.85, 1.0))
+			await _attack(slots[pr.a], slots[pr.b], G.SP[G.by_id[plays[pr.a].c].s].c, true)
+			var why = {"furtiva": ["FURTIVA", "esta carta não pode ser caçada"], "camuflagem": ["CAMUFLAGEM", "esta espécie não consegue caçá-la"],
+				"guardiao": ["GUARDIÃO", "a Relíquia de %s protege a carta da caça" % _who(pr.b)], "refugio": ["REFÚGIO", "a Tática de %s segura a carta na mesa" % _who(pr.b)]}.get(pr.why, ["BLOQUEADO", ""])
+			_tag(slots[pr.b].global_position, why[0], Color(0.55, 0.85, 1.0))
+			_callout(why[0] + "!", why[1], Color(0.55, 0.85, 1.0))
 			await _wait_step(1.3)
 		show_wheel.visible = false
 	# ---- 3 · number
 	_steps(3)
 	var num: Dictionary = out.steps.filter(func(st): return st.k == "num")[0]
-	if num.eclipse >= 0:
+	if num.eclipse != -1:
 		G.sfx.play("eclipse")
-		_pulse(slots[num.eclipse], Color(0.45, 0.35, 1.0))
+		if num.eclipse >= 0:
+			_pulse(slots[num.eclipse], Color(0.45, 0.35, 1.0))
 		_eclipse(true)
 		_callout("ECLIPSE", "nesta rodada o MENOR número vence", Color(0.6, 0.5, 1.0))
 		await _wait_step(1.5)
@@ -598,19 +871,22 @@ func _reveal(slots: Array, plays: Array) -> void:
 		reason = "venceu pela caça: só a carta dele sobrou" if w != 0 else "venceu pela caça: só a sua carta sobrou"
 	else:
 		var alive_sorted: Array = num.alive.duplicate()
-		alive_sorted.sort_custom(func(x, y): return out.rows[x].f > out.rows[y].f if num.eclipse < 0 else out.rows[x].f < out.rows[y].f)
+		alive_sorted.sort_custom(func(x, y): return out.rows[x].f > out.rows[y].f if num.eclipse == -1 else out.rows[x].f < out.rows[y].f)
 		var parts: Array = []
 		for p in alive_sorted:
 			parts.append("%s %d" % [_who(p), out.rows[p].f])
-		var sign = "  >  " if num.eclipse < 0 else "  <  "
-		if w < 0:
+		var sign = "  >  " if num.eclipse == -1 else "  <  "
+		if w < 0 or num.shield >= 0:
 			sign = "  =  "
 		_callout(sign.strip_edges().replace("=", "EMPATE").replace(">", "MAIOR NÚMERO").replace("<", "MENOR NÚMERO"), sign.join(parts), Color(1.0, 0.86, 0.4))
 		G.sfx.play("tick_up", -4.0)
 		await _wait_step(1.6)
-		reason = "venceu pelo número" if num.eclipse < 0 else "venceu pelo Eclipse (menor número)"
-		if num.diplo >= 0:
-			reason = "empatou, mas a Diplomacia desempata"
+		reason = "venceu pelo número" if num.eclipse == -1 else "venceu pelo Eclipse (menor número)"
+		if num.shield >= 0:
+			_tag(slots[num.shield].global_position, "ESCUDO", Color(0.55, 0.85, 1.0))
+			VFX.play(self, "shield", slots[num.shield].global_position + Vector3(0, 0.07, 0), 0.42, Color(1, 1, 1), 1.1)
+			G.sfx.play("glass_clink", 0.0)
+			reason = "empatou, mas o Escudo desempata"
 	if w >= 0:
 		var wl: Label3D = labels[w]
 		wl.modulate = Color(1.0, 0.82, 0.35)
@@ -638,7 +914,7 @@ func _reveal(slots: Array, plays: Array) -> void:
 		_callout("EMPATE", "as cartas empatadas ficam no Vórtice para a próxima rodada", Color(1.0, 0.86, 0.4))
 	await _wait_step(2.4)
 	if tut and rounds <= 3:
-		await tut.explain(_explain(out, plays))
+		await tut.explain(_explain(out))
 	# ---- clean up and back to your chair
 	_eclipse(false)
 	for l in labels:
@@ -653,13 +929,23 @@ func _reveal(slots: Array, plays: Array) -> void:
 	banner.visible = false
 	top_view = false
 	state = "anim"
-
 	_look_at_player(-1)
-	# Eco cards fly back to their owner's hand
+	# spent Táticas vanish
+	for i in prep_nodes.size():
+		var pn = prep_nodes[i]
+		if pn != null and is_instance_valid(pn):
+			_burst(pn.global_position, Color(0.72, 0.45, 1.0), 14)
+			seats[i].slide(pn, pn.global_transform, true)
+		prep_nodes[i] = null
+	# Eco cards fly back to their owner's hand; Renascer cards sink into their deck
 	for i in out.returned:
+		_tag(slots[i].global_position, "ECO", Color(0.6, 0.9, 1.0))
 		seats[i].draw_from(slots[i].global_position, slots[i], slots[i].global_transform.basis.orthonormalized())
 		if i > 0:
 			set_face(slots[i], "")
+	for i in out.reborn:
+		_burst(slots[i].global_position, Color(0.6, 1.0, 0.8), 20)
+		seats[i].slide(slots[i], Transform3D(flat_basis(seat_dirs[i], false), pile_pos(i) + Vector3(0, 0.03, 0)), true)
 	if w >= 0:
 		# the winner's energy pulls every card of the round (and the Vórtice) into their pile
 		var won_nodes: Array = []
@@ -675,11 +961,36 @@ func _reveal(slots: Array, plays: Array) -> void:
 			await get_tree().create_timer(0.42).timeout
 			_score_tick(w, to, k)
 			k += 1
-		await get_tree().create_timer(0.7).timeout
+		# Roubo: one card jumps from the leading rival's pile to the winner's
+		for stl in out.stolen:
+			var vn: Array = stack_nodes[stl.p]
+			if vn.size() > 0:
+				var c3: Node3D = vn.pop_back()
+				shown_score[stl.p] -= 1
+				_float(c3.global_position + Vector3(0, 0.05, 0), "ROUBO", Color(1.0, 0.5, 0.3), 70)
+				G.sfx.play("whoosh", -2.0)
+				stack_nodes[w].append(c3)
+				var to3 = stack_pos(w, stack_nodes[w].size() - 1)
+				seats[w].slide(c3, Transform3D(flat_basis(seat_dirs[w], false), to3))
+				await get_tree().create_timer(0.5).timeout
+				_score_tick(w, to3, k)
+				k += 1
+		# Aposta: the top card of the winner's deck is one more point
+		for e in out.extra:
+			var c4 = make_card("")
+			add_child(c4)
+			c4.global_transform = Transform3D(flat_basis(seat_dirs[w], false), pile_pos(w) + Vector3(0, 0.03, 0))
+			stack_nodes[w].append(c4)
+			var to4 = stack_pos(w, stack_nodes[w].size() - 1)
+			seats[w].slide(c4, Transform3D(flat_basis(seat_dirs[w], false), to4))
+			await get_tree().create_timer(0.5).timeout
+			_score_tick(w, to4, k)
+			k += 1
+		await get_tree().create_timer(0.6).timeout
 		for fd in out.flipped_down:
 			_relic_down(fd.p, fd.c)
-			set_msg("Derrubar! A Relíquia %s de %s foi virada para baixo." % [G.AB[G.by_id[fd.c].a].n, _who(fd.p)])
-			G.sfx.play("poison")
+			_callout("DERRUBAR!", "a Relíquia %s de %s foi virada para baixo" % [G.by_id[fd.c].n, _who(fd.p)], Color(1.0, 0.5, 0.4))
+			G.sfx.play("shatter", -2.0)
 			await get_tree().create_timer(1.6).timeout
 		var opts: Array = R.relic_options(out)
 		if opts.size() > 0:
@@ -693,8 +1004,7 @@ func _reveal(slots: Array, plays: Array) -> void:
 				if dropped != "":
 					_relic_down(w, dropped)
 				_relic_up(w, pick)
-				var A: Dictionary = G.AB[G.by_id[pick].a]
-				set_msg("%s vira %s para cima: Relíquia %s (%s)." % [_who(w), G.by_id[pick].n, A.n, A.t])
+				_callout("RELÍQUIA", "%s vira %s para cima: %s" % [_who(w), G.by_id[pick].n, _relic_text(pick)], Color(0.55, 0.8, 1.0))
 				G.sfx.play("relic", -2.0, 0.0)
 				await get_tree().create_timer(1.8).timeout
 	else:
@@ -702,11 +1012,11 @@ func _reveal(slots: Array, plays: Array) -> void:
 			pot_nodes.append(slots[i])
 			seats[i].slide(slots[i], Transform3D(flat_basis(seat_dirs[0], true).rotated(Vector3.UP, randf_range(-0.25, 0.25)), pot_pos(pot_nodes.size() - 1)))
 		for i in slots.size():
-			if not out.to_pot.has(i) and not out.returned.has(i):
+			if not out.to_pot.has(i) and not out.returned.has(i) and not out.reborn.has(i):
 				var mid = center + seat_dirs[i] * 0.3 + Vector3(randf_range(-0.04, 0.04), 0.004, randf_range(-0.04, 0.04))
 				seats[i].slide(slots[i], Transform3D(flat_basis(seat_dirs[i], false).rotated(Vector3.UP, randf_range(-0.6, 0.6)), mid), true)
 		await get_tree().create_timer(1.0).timeout
-	# draws: each player takes their new card from their own deck
+	# Saque, Fortuna, Cais: the winner draws from their own deck
 	var drawn_any = false
 	for dr in out.drawn:
 		var c2 = make_card(dr.c if dr.p == 0 else "")
@@ -717,13 +1027,20 @@ func _reveal(slots: Array, plays: Array) -> void:
 		await get_tree().create_timer(1.35).timeout
 	_sync_my_fan()
 	for i in R.players.size():
-		shown_score[i] = R.score(R.players[i])
+		shown_score[i] = R.total(i)
 	_update_top()
 	var over: Array = R.game_over()
 	if over.size() > 0:
 		_finish(over)
 	else:
 		_next_round()
+
+func _relic_text(id: String) -> String:
+	var bits: Array = []
+	for k in G.by_id[id].kw:
+		if G.KW.get(k.split(":")[0], {}).get("relic", false):
+			bits.append("%s (%s)" % [G.kw_name(k), G.kw_text(k)])
+	return ", ".join(bits)
 
 ## A big, short announcement in the middle of the screen for whatever just happened on the table.
 func _callout(title: String, sub: String, col: Color) -> void:
@@ -746,24 +1063,28 @@ func _callout(title: String, sub: String, col: Color) -> void:
 		create_tween().tween_property(callout, "modulate:a", 0.0, 0.3)
 
 ## What happened this round, in plain words (used by the tutorial).
-func _explain(out: Dictionary, plays: Array) -> String:
+func _explain(out: Dictionary) -> String:
 	var lines: Array = []
+	for st in out.steps.filter(func(s): return s.k == "trap"):
+		var tc: Dictionary = G.by_id[st.src]
+		lines.append("%s revelou a Tática %s: %s" % [_who(st.p), tc.n, tc.txt])
 	var hunt: Dictionary = out.steps.filter(func(st): return st.k == "hunt")[0]
 	for pr in hunt.pairs:
-		var a: Dictionary = G.by_id[plays[pr.a]]
-		var b: Dictionary = G.by_id[plays[pr.b]]
+		var a: Dictionary = G.by_id[plays[pr.a].c]
+		var b: Dictionary = G.by_id[plays[pr.b].c]
 		if hunt.cycle:
 			lines.append("%s caçou %s, mas todas se caçaram ao mesmo tempo e ninguém saiu." % [a.n, b.n])
 		else:
 			lines.append("%s (%s) caçou %s (%s): a carta caçada sai da rodada, mesmo que o número seja maior." % [a.n, _sp(a.s), b.n, _sp(b.s)])
 	for pr in hunt.blocked:
-		lines.append("%s tentou caçar %s, mas a Muralha protegeu." % [G.by_id[plays[pr.a]].n, G.by_id[plays[pr.b]].n])
+		var why = {"guardiao": "a Relíquia Guardião protegeu", "furtiva": "ela é Furtiva", "camuflagem": "ela tem Camuflagem", "refugio": "a Tática Refúgio segurou"}.get(pr.why, "foi protegida")
+		lines.append("%s tentou caçar %s, mas %s." % [G.by_id[plays[pr.a].c].n, G.by_id[plays[pr.b].c].n, why])
 	var num: Dictionary = out.steps.filter(func(st): return st.k == "num")[0]
 	if num.alive.size() > 1:
 		var parts: Array = []
 		for p in num.alive:
 			parts.append("%s %d" % [_who(p), out.rows[p].f])
-		lines.append("Sobraram %s: %s." % [" e ".join(parts), "venceu o maior" if num.eclipse < 0 else "com Eclipse, venceu o menor"])
+		lines.append("Sobraram %s: %s." % [" e ".join(parts), "venceu o maior" if num.eclipse == -1 else "com Eclipse, venceu o menor"])
 	if out.winner >= 0:
 		var gain = out.won.size() + out.pot_taken.size()
 		lines.append("%s levou as %d cartas da mesa: +%d pontos." % [_who(out.winner), gain, gain])
@@ -824,7 +1145,6 @@ func _choose_relic(opts: Array) -> String:
 	if mine.size() >= R.MAX_RELICS:
 		sub.text += "\nVocê já tem %d: a mais antiga (%s) volta para baixo." % [R.MAX_RELICS, G.by_id[mine[0]].n]
 	for id in opts:
-		var A: Dictionary = G.AB[G.by_id[id].a]
 		var b = Button.new()
 		b.custom_minimum_size = Vector2(230, 430)
 		b.flat = true
@@ -840,7 +1160,7 @@ func _choose_relic(opts: Array) -> String:
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(tr)
 		var l = Label.new()
-		l.text = "%s\n%s" % [A.n, A.d.trim_prefix("Relíquia: ")]
+		l.text = _relic_text(id)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(230, 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -851,7 +1171,8 @@ func _choose_relic(opts: Array) -> String:
 		b.pressed.connect(func(): relic_picked.emit(id))
 		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		box.add_child(b)
-	b_custom_skip(box)
+	if not tut:
+		b_custom_skip(box)
 	relic_panel.visible = true
 	state = "relic"
 	if Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--autotest")):
@@ -926,8 +1247,8 @@ func _finish(winners: Array) -> void:
 	var body: Label = result_panel.get_meta("body")
 	title.text = "Você venceu!" if won else ("Empate" if winners.size() > 1 else "%s venceu" % names[0])
 	var lines: Array = []
-	for p in R.players:
-		lines.append("%s: %d pontos" % [p.name, R.score(p)])
+	for k in R.players.size():
+		lines.append("%s: %d pontos" % [R.players[k].name, R.total(k)])
 	body.text = "\n".join(lines) + "\nRodadas: %d" % rounds
 	result_panel.visible = true
 	if won:
@@ -1324,131 +1645,82 @@ func _banner(step: int, title: String, body: String) -> void:
 	banner.modulate.a = 0.0
 	create_tween().tween_property(banner, "modulate:a", 1.0, 0.2)
 
-## What the card you point at does, and how its species fares against the rivals at this table.
+## What the card you point at does, and how it fares against the rivals at this table.
 func _update_preview() -> void:
 	var s0 = seats[0]
 	var i = s0.hover if s0.hover >= 0 else s0.sel
 	var id = ""
 	var from_hand = false
-	if state == "pick" and i >= 0 and i < R.players[0].hand.size():
+	var live = state in ["pick", "prep"]
+	if live and i >= 0 and i < R.players[0].hand.size():
 		id = R.players[0].hand[i]
 		from_hand = true
-	elif state == "pick" and table_hover and is_instance_valid(table_hover):
+	elif live and table_hover and is_instance_valid(table_hover):
 		id = table_hover.get_meta("id")
 	if id == "":
 		preview.visible = false
 		return
 	var c: Dictionary = G.by_id[id]
 	pv_tex.texture = tex[c.id]
-	pv_wheel.set_focus(c.s)
+	var ser: bool = c.t == "ser"
+	pv_wheel.visible = ser
+	if ser:
+		pv_wheel.set_focus(c.s)
 	var t = "[font_size=26][b]%s[/b][/font_size]\n" % c.n
 	if not from_hand:
 		if pot_nodes.has(table_hover):
-			t += "[color=#f0c35a]No Vórtice:[/color] dá +1 a cada carta %s revelada. Quem vencer a próxima rodada leva.\n" % _sp(c.s)
+			t += "[color=#f0c35a]No Vórtice:[/color] dá +1 a cada carta %s jogada. Quem vencer a próxima rodada leva.\n" % _sp(c.s)
 		else:
 			for p in relic_nodes.size():
 				if relic_nodes[p].has(table_hover):
 					t += "[color=#7fc0ff]Relíquia de %s[/color] (funciona toda rodada)\n" % _who(p)
-	t += "Número [b]%d[/b] · [color=#%s]%s[/color]\n" % [c.f, G.SP[c.s].c.to_html(false), _sp(c.s)]
-	var hl: Array = []
-	for s in G.hunts_list(c.s):
-		hl.append("[color=#%s]%s[/color]" % [G.SP[s].c.to_html(false), _sp(s)])
-	var hb: Array = []
-	for s in G.hunted_by(c.s):
-		hb.append("[color=#%s]%s[/color]" % [G.SP[s].c.to_html(false), _sp(s)])
-	t += "[color=#7dff8a]Caça:[/color] %s\n[color=#ff7a6a]É caçada por:[/color] %s\n" % [", ".join(hl), ", ".join(hb)]
-	if c.a != "":
-		var A: Dictionary = G.AB[c.a]
-		t += "[color=#%s][b]%s[/b][/color] — %s\n" % ["7fc0ff" if A.k == "fld" else "d8b6ff", A.n, A.d]
-	if from_hand:
+	var cost = "[color=#7fdcff]◆ %d cristais[/color]" % c.c
+	if from_hand and c.c > R.players[0].crystals:
+		cost += " [color=#ff7a6a](você tem %d)[/color]" % R.players[0].crystals
+	if ser:
+		t += "%s · Número [b]%d[/b] · [color=#%s]%s[/color]\n" % [cost, c.f, G.SP[c.s].c.to_html(false), _sp(c.s)]
+	else:
+		t += "%s · [b]%s[/b]\n%s\n" % [cost, G.TYPES[c.t], c.get("txt", "")]
+	for k in c.kw:
+		var relic: bool = G.KW.get(k.split(":")[0], {}).get("relic", false)
+		if ser or c.t == "artefato":
+			t += "[color=#%s][b]%s[/b][/color] — %s\n" % ["7fc0ff" if relic else "d8b6ff", G.kw_name(k), G.kw_text(k, true)]
+	if ser:
+		var hl: Array = []
+		for s in G.hunts_list(c.s):
+			hl.append("[color=#%s]%s[/color]" % [G.SP[s].c.to_html(false), _sp(s)])
+		var hb: Array = []
+		for s in G.hunted_by(c.s):
+			hb.append("[color=#%s]%s[/color]" % [G.SP[s].c.to_html(false), _sp(s)])
+		t += "[color=#7dff8a]Caça:[/color] %s · [color=#ff7a6a]É caçada por:[/color] %s\n" % [", ".join(hl), ", ".join(hb)]
+	if from_hand and ser:
 		var bonus: Array = []
-		for rid in R.players[0].relics:
-			var RA: Dictionary = G.AB[G.by_id[rid].a]
-			if RA.has("sp") and RA.sp == c.s and G.by_id[rid].a != "esc":
-				bonus.append("+2 da sua Relíquia %s" % RA.n)
-		var same = 0
-		for pc in R.pot:
-			if G.by_id[pc.c].s == c.s:
-				same += 1
+		var mine: Array = R.relic_kws(0)
+		if R.kw_str(mine, "bencao") == c.s:
+			bonus.append("+%d da sua Bênção" % R.kw_val(mine, "bencao", 2))
+		var same = R.pot.filter(func(pc): return G.by_id[pc.c].s == c.s).size()
 		if same > 0:
 			bonus.append("+%d do Vórtice" % same)
 		if bonus.size() > 0:
 			t += "[color=#7dff8a]Nesta rodada:[/color] %s\n" % ", ".join(bonus)
+		var safe: bool = R.kw_str(mine, "guardiao") == c.s or R.has_kw(c.kw, "furtiva")
 		for j in range(1, R.players.size()):
 			var rp: Dictionary = R.players[j]
 			var bits: Array = []
 			for s in rp.sp:
 				var col = G.SP[s].c.to_html(false)
-				var wall = c.s == "hum" and R.has_relic(0, "esc") != ""
 				if G.dominates(c.s, s):
 					bits.append("você caça [color=#%s]%s[/color]" % [col, _sp(s)])
-				elif G.dominates(s, c.s) and not wall:
+				elif G.dominates(s, c.s) and not safe:
 					bits.append("[color=#%s]%s[/color] caça você" % [col, _sp(s)])
 				else:
 					bits.append("[color=#%s]%s[/color]: vale o número" % [col, _sp(s)])
 			var rel = ""
 			if rp.relics.size() > 0:
-				rel = " · Relíquias: " + ", ".join(rp.relics.map(func(x): return G.AB[G.by_id[x].a].n))
+				rel = " · Relíquias: " + ", ".join(rp.relics.map(func(x): return G.by_id[x].n))
 			t += "[color=#b9b0c8]Contra %s:[/color] %s%s\n" % [rp.name, " · ".join(bits), rel]
 	pv_text.text = t
 	preview.visible = true
-
-## What would happen if you played this card now, against the cards already on the table.
-func _prediction(id: String) -> String:
-	var hyp = plays.duplicate()
-	hyp[0] = id
-	var unknown: Array = []
-	for j in range(1, hyp.size()):
-		if hyp[j] == null:
-			unknown.append(j)
-	var c: Dictionary = G.by_id[id]
-	var t = ""
-	if unknown.is_empty():
-		var ev = R.evaluate(hyp)
-		var hunt: Dictionary = ev.steps.filter(func(st): return st.k == "hunt")[0]
-		var why = ""
-		for pr in hunt.pairs:
-			if pr.b == 0:
-				why = "%s de %s caça sua carta." % [_sp(G.by_id[hyp[pr.a]].s), _who(pr.a)]
-		if why == "":
-			var caught: Array = []
-			for pr in hunt.pairs:
-				if pr.a == 0:
-					caught.append(_who(pr.b))
-			if caught.size() > 0:
-				why = "Você caça %s." % ", ".join(caught)
-			var nums: Array = []
-			for r in ev.rows:
-				if not r.out:
-					nums.append("%s %d" % [_who(r.p), r.f])
-			why += (" " if why != "" else "") + "Número: " + " × ".join(nums)
-		if ev.winner == 0:
-			t += "[font_size=24][color=#5aff7a][b]VOCÊ VENCE[/b][/color][/font_size]\n"
-		elif ev.tie.has(0):
-			t += "[font_size=24][color=#ffd060][b]EMPATE[/b][/color][/font_size]\n"
-		else:
-			t += "[font_size=24][color=#ff6a5a][b]VOCÊ PERDE[/b][/color][/font_size]\n"
-		t += why + "\n"
-	else:
-		for j in range(1, hyp.size()):
-			if hyp[j] != null:
-				var o: Dictionary = G.by_id[hyp[j]]
-				var res = ""
-				if G.dominates(c.s, o.s):
-					res = "[color=#5aff7a]você caça[/color]"
-				elif G.dominates(o.s, c.s):
-					res = "[color=#ff6a5a]te caça[/color]"
-				else:
-					res = "número %d × %d" % [c.f, o.f]
-				t += "Contra %s de %s: %s\n" % [o.n, _who(j), res]
-		var risk: Array = []
-		for j in unknown:
-			for s2 in R.players[j].sp:
-				if G.dominates(s2, c.s):
-					risk.append("%s pode jogar %s" % [R.players[j].name, _sp(s2)])
-		if risk.size() > 0:
-			t += "[color=#ffb060]Cuidado: %s, que caça a sua.[/color]\n" % ", ".join(risk)
-	return t
 
 # ---------------- duel UI ----------------
 func set_msg(t: String) -> void:
@@ -1458,7 +1730,8 @@ func _update_top() -> void:
 	for ch in top_box.get_children():
 		top_box.remove_child(ch)
 		ch.free()
-	for p in R.players:
+	for k in R.players.size():
+		var p: Dictionary = R.players[k]
 		var l = RichTextLabel.new()
 		l.bbcode_enabled = true
 		l.fit_content = true
@@ -1473,9 +1746,25 @@ func _update_top() -> void:
 		var sp: Array = []
 		for s2 in p.sp:
 			sp.append("[color=#%s]%s[/color]" % [G.SP[s2].c.to_html(false), G.SP[s2].n])
-		var sc = shown_score[R.players.find(p)] if shown_score.size() == R.players.size() else R.score(p)
-		l.text = "[color=#%s]%s  %d/%d[/color]\n[font_size=17]%s[/font_size]" % [col, p.name, sc, R.target, " · ".join(sp)]
+		var sc = shown_score[k] if shown_score.size() == R.players.size() else R.total(k)
+		l.text = "[color=#%s]%s  %d/%d[/color]  [color=#7fdcff]◆%d[/color]\n[font_size=17]%s · mão %d · baralho %d[/font_size]" % [col, p.name, sc, R.target, p.crystals, " · ".join(sp), p.hand.size(), p.deck.size()]
 		top_box.add_child(l)
+
+## Your crystals for this round, big next to your hand.
+func _update_crystals() -> void:
+	var cr: int = R.players[0].crystals
+	if plays.size() > 0 and plays[0] != null and not plays[0].shadow:
+		cr -= G.by_id[plays[0].c].c
+	crystal_lbl.text = "◆ %d" % max(0, cr)
+	crystal_sub.text = "cristais nesta rodada" if cr != 1 else "cristal nesta rodada"
+	_update_top()
+
+func _crystal_pop() -> void:
+	_update_crystals()
+	crystal_box.pivot_offset = crystal_box.size * 0.5
+	crystal_box.scale = Vector2.ONE * 1.4
+	create_tween().tween_property(crystal_box, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK)
+	G.sfx.play_pitch("glass_clink", -8.0, 1.2)
 
 func _btn(t: String) -> Button:
 	var b = Button.new()
@@ -1554,6 +1843,48 @@ func _build_ui() -> void:
 	play_btn.visible = false
 	play_btn.pressed.connect(func(): _play(seats[0].sel))
 	root.add_child(play_btn)
+	pass_btn = _btn("Passar")
+	pass_btn.anchor_left = 1.0
+	pass_btn.anchor_right = 1.0
+	pass_btn.anchor_top = 1.0
+	pass_btn.anchor_bottom = 1.0
+	pass_btn.offset_left = -470
+	pass_btn.offset_top = -110
+	pass_btn.offset_right = -290
+	pass_btn.offset_bottom = -40
+	var psb: StyleBoxFlat = pass_btn.get_theme_stylebox("normal").duplicate()
+	psb.bg_color = Color(0.28, 0.24, 0.36)
+	pass_btn.add_theme_stylebox_override("normal", psb)
+	pass_btn.add_theme_color_override("font_color", Color(0.95, 0.92, 1.0))
+	pass_btn.visible = false
+	pass_btn.pressed.connect(func():
+		if state == "prep":
+			prep_done.emit(-1))
+	root.add_child(pass_btn)
+	# your crystals, next to your hand
+	crystal_box = VBoxContainer.new()
+	crystal_box.anchor_top = 1.0
+	crystal_box.anchor_bottom = 1.0
+	crystal_box.offset_left = 30
+	crystal_box.offset_top = -132
+	crystal_box.offset_right = 290
+	crystal_box.offset_bottom = -30
+	crystal_box.add_theme_constant_override("separation", -6)
+	crystal_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crystal_lbl = Label.new()
+	crystal_lbl.add_theme_font_override("font", f_syne)
+	crystal_lbl.add_theme_font_size_override("font_size", 64)
+	crystal_lbl.add_theme_color_override("font_color", Color("#7fdcff"))
+	crystal_lbl.add_theme_constant_override("outline_size", 14)
+	crystal_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.14, 0.95))
+	crystal_box.add_child(crystal_lbl)
+	crystal_sub = Label.new()
+	crystal_sub.add_theme_font_override("font", f_fig)
+	crystal_sub.add_theme_font_size_override("font_size", 20)
+	crystal_sub.add_theme_constant_override("outline_size", 8)
+	crystal_sub.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	crystal_box.add_child(crystal_sub)
+	root.add_child(crystal_box)
 	var help_btn = _btn("?  Regras")
 	help_btn.anchor_left = 1.0
 	help_btn.anchor_right = 1.0
@@ -1587,26 +1918,24 @@ func _build_ui() -> void:
 	rb.add_theme_font_override("bold_font", f_syne)
 	rb.add_theme_font_size_override("normal_font_size", 21)
 	rb.add_theme_font_size_override("bold_font_size", 21)
-	rb.text = """Cada um joga uma carta, [b]um depois do outro, com a carta aberta[/b]. Quem venceu a rodada anterior joga primeiro; quem joga depois vê a mesa e responde.
-[b][color=#d8b6ff]1 · Efeitos[/color][/b]  Relíquias, Vórtice e habilidades mudam os números.
-[b][color=#7dff8a]2 · Caça[/color][/b]  Cada espécie caça outras duas (círculo ao lado). Carta caçada sai da rodada, [b]não importa o número[/b].
-[b][color=#f0c35a]3 · Número[/color][/b]  Entre as que sobraram, o maior número vence.
+	rb.text = """[b][color=#7fdcff]Cristais[/color][/b]  A cada rodada você ganha mais cristais (2 na primeira, depois 3, 4... até 7). Toda carta tem custo (o losango azul).
+[b][color=#d8b6ff]Preparação[/color][/b]  No começo da rodada, todos podem baixar [b]uma carta de apoio virada para baixo[/b], em segredo: Tática (surpresa de uma rodada), Artefato (fica como Relíquia) ou Local (muda a regra da mesa).
+[b][color=#f0c35a]Seres[/color][/b]  Depois, cada um joga [b]um Ser aberto[/b], um depois do outro, pagando com os cristais que sobraram. Quem venceu a rodada anterior joga primeiro. Sem cristais para nenhum Ser? Jogue qualquer carta virada: uma Sombra, número 0.
+[b]A rodada se resolve:[/b] Táticas viram → [color=#d8b6ff]efeitos[/color] mudam os números → [color=#7dff8a]caça[/color] (cada espécie caça outras duas, a caçada sai) → [color=#f0c35a]o maior número vence[/color].
 
 Quem vence leva [b]todas as cartas da mesa[/b]: cada uma vale 1 ponto. Faça %d pontos.
-[b][color=#7fc0ff]Ícone quadrado[/color][/b]: ao ganhar a carta, ela pode virar [b]Relíquia[/b] e funcionar toda rodada (máximo 2). Ícone redondo: funciona só quando é jogada.
-[b]Empate:[/b] as cartas ficam no Vórtice, dão +1 à mesma espécie e o próximo vencedor leva todas.
-
-[b]Estratégia:[/b] jogar por último é vantagem, você vê tudo. Jogar primeiro é perigoso: escolha uma carta que as espécies do rival não caçam (as espécies de cada um aparecem no placar). Guarde as cartas fortes e jogue as fracas quando a rodada estiver perdida.""" % R.target
+[b][color=#7fc0ff]Ícone quadrado[/color][/b]: ao ganhar a carta, ela pode virar [b]Relíquia[/b] e funcionar toda rodada (máximo 3). Ícone redondo: funciona quando é jogada.
+[b]Empate:[/b] as cartas ficam no Vórtice, dão +1 à mesma espécie e o próximo vencedor leva todas.""" % R.target
 	rv.add_child(rb)
 	var close = _btn("Entendi")
 	close.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func(): rules_panel.visible = false)
 	rv.add_child(close)
-	rules_panel.visible = not G.save.get("seen_rules4", false)
+	rules_panel.visible = not G.save.get("seen_rules5", false)
 	help_btn.pressed.connect(func(): rules_panel.visible = not rules_panel.visible)
 	root.add_child(rules_panel)
 	if rules_panel.visible:
-		G.save.seen_rules4 = true
+		G.save.seen_rules5 = true
 		G.persist()
 	# banner that explains each step of a round
 	banner = _panel(760)

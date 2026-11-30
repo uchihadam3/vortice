@@ -16,6 +16,7 @@ var dlg_after := ""
 var menu_t := 0.0
 var menu_cam: Camera3D
 var autotest := ""
+var intro: Node = null
 var at_t := 0.0
 var at := {}
 
@@ -90,34 +91,19 @@ func _inputs() -> void:
 # ---------- intro & menu ----------
 func _intro() -> void:
 	state = "intro"
-	G.hud.show_only(["studio"])
-	var st: Control = G.hud.screens.studio
-	var logo: Control = st.get_meta("logo")
-	var sub: Control = st.get_meta("sub")
-	logo.modulate.a = 0
-	sub.modulate.a = 0
+	G.hud.show_only([])
 	G.hud.fade.color.a = 0.0
-	var tw = create_tween()
-	tw.tween_interval(0.4)
-	tw.tween_callback(func(): G.sfx.play("victory", -6.0, 0.0))
-	tw.tween_property(logo, "modulate:a", 1.0, 1.4)
-	tw.tween_property(sub, "modulate:a", 1.0, 0.8)
-	tw.tween_interval(1.6)
-	tw.tween_property(st, "modulate:a", 0.0, 0.8)
-	tw.tween_callback(func():
-		if state != "intro": return
-		st.modulate.a = 1.0
-		var tc: Control = G.hud.screens.title
-		tc.modulate.a = 0.0
-		G.hud.show_only(["title"])
-		G.sfx.play("reveal", 0.0, 0.0)
-		var t2 = create_tween()
-		t2.tween_property(tc, "modulate:a", 1.0, 1.0)
-		t2.tween_interval(2.4)
-		t2.tween_property(tc, "modulate:a", 0.0, 0.7)
-		t2.tween_callback(func():
-			tc.modulate.a = 1.0
-			if state == "intro": _to_menu()))
+	intro = preload("res://scripts/intro.gd").new()
+	add_child(intro)
+	intro.done.connect(func():
+		_to_menu()
+		menu_cam.current = true
+		var old = intro
+		intro = null
+		G.hud.fade.color.a = 1.0
+		G.hud.fade_to(0.0, 0.9)
+		old.queue_free())
+	intro.start()
 
 func _to_menu() -> void:
 	state = "menu"
@@ -127,7 +113,7 @@ func _to_menu() -> void:
 	G.hud.touch_ui.visible = false
 	var b: Dictionary = G.hud.menu_btns
 	b.play.text = "Novo jogo"
-	b.cont.text = "Continuar" + ("  ·  %d vitórias" % G.save.wins if G.save.wins > 0 else "")
+	b.cont.text = "Continuar" + (("  ·  %d vitória" if G.save.wins == 1 else "  ·  %d vitórias") % G.save.wins if G.save.wins > 0 else "")
 	b.cont.disabled = not G.save.get("seen_intro", false)
 	b.opts.text = "Opções"
 	b.quit.text = "Sair"
@@ -302,8 +288,7 @@ func _input(e: InputEvent) -> void:
 				G.hud.touch_ui.visible = true
 		if state == "world":
 			G.hud.touch_input(e, fp)
-	if state == "intro" and ((e is InputEventKey or e is InputEventMouseButton or e is InputEventScreenTouch) and e.is_pressed()):
-		_to_menu()
+	if state == "intro":
 		return
 	if e.is_action_pressed("interact") and (state == "world" or state == "dialog"):
 		if state == "dialog" and G.hud.dlg.get_meta("choice").get_child_count() > 0:
@@ -362,23 +347,32 @@ func _autotest(delta: float) -> void:
 		at.quick = true
 		if OS.get_environment("VORTICE_FAST") != "":
 			Engine.time_scale = 5.0
-		for k in ["s1", "s2", "m", "s3", "w", "s4", "walk", "s5", "d"]:
+		for k in ["s1a", "s1", "s2", "m", "mt", "s3", "w", "s4", "walk", "s5", "d"]:
 			at[k] = 0.0
+		if intro:
+			intro.queue_free()
+			intro = null
 		G.save.seen_rules = true
 		G.save.tutorial_done = OS.get_environment("VORTICE_TUT") == ""
 		_start_duel(OS.get_environment("VORTICE_TABLE") if OS.get_environment("VORTICE_TABLE") != "" else "kessa")
 		return
-	if _once("s1", at_t > 2.2): _shot("01_logo")
-	if _once("s2", state == "intro" and G.hud.screens.title.visible and G.hud.screens.title.modulate.a > 0.9): _shot("02_title")
-	if _once("m", at_t > 9.0 and state == "intro"): _to_menu()
-	if _once("s3", state == "menu" and at_t > 10.5): _shot("03_menu")
-	if _once("w", at_t > 11.0 and state == "menu"): _enter_world(true)
-	if _once("s4", state == "world" and at_t > 13.0): _shot("04_world")
-	if _once("walk", at_t > 13.2 and state == "world"):
+	if _once("s1a", at_t > 1.5): _shot("01a_logo")
+	if _once("s1", at_t > 4.5): _shot("01_logo")
+	if intro and intro.phase == "cine":
+		for k in [3, 7, 10, 13, 16]:
+			if _once("c%d" % k, intro.t > k): _shot("01c_cine_%02d" % k)
+	if _once("s2", intro != null and intro.phase == "wait"): _shot("02_title")
+	if at.has("s2") and _once("m", at_t - at.s2 > 1.0 and state == "intro"): intro._finish()
+	if _once("mt", state == "menu"): at.menu_t = at_t
+	var mt = at.get("menu_t", 1e9)
+	if _once("s3", state == "menu" and at_t > mt + 1.5): _shot("03_menu")
+	if _once("w", at_t > mt + 2.0 and state == "menu"): _enter_world(true)
+	if _once("s4", state == "world" and at_t > mt + 4.0): _shot("04_world")
+	if _once("walk", at_t > mt + 4.2 and state == "world"):
 		fp.place(Vector3(-5.5, 0, 3.6), 0.0)
 		G.save.seen_rules = true
-	if _once("s5", at_t > 14.5 and state == "world"): _shot("05_kessa_prompt")
-	if _once("d", at_t > 15.0 and state == "world"):
+	if _once("s5", at_t > mt + 5.5 and state == "world"): _shot("05_kessa_prompt")
+	if _once("d", at_t > mt + 6.0 and state == "world"):
 		_start_duel(OS.get_environment("VORTICE_TABLE") if OS.get_environment("VORTICE_TABLE") != "" else "kessa")
 	if state == "duel" and duel:
 		if _once("s6", duel.state == "pick"): _shot("06_hand")
@@ -396,7 +390,17 @@ func _autotest(delta: float) -> void:
 		if duel.state == "pick" and at.has("s6") and at_t - at.s6 > 1.8:
 			if not at.has("p%d" % duel.rounds):
 				at["p%d" % duel.rounds] = at_t
-				duel._play(0)
+				duel.auto_play()
+		if duel.state == "prep" and not at.has("prep%d" % duel.rounds):
+			at["prep%d" % duel.rounds] = at_t
+		if duel.state == "prep" and at.has("prep%d" % duel.rounds) and at_t - at["prep%d" % duel.rounds] > 1.2 and not at.has("pd%d" % duel.rounds):
+			at["pd%d" % duel.rounds] = true
+			if duel.rounds == 2 or duel.rounds == 3:
+				_shot("prep_%d" % duel.rounds)
+			if duel.tut and duel.tut.forced != "":
+				duel.prep_done.emit(duel.R.players[0].hand.find(duel.tut.forced))
+			else:
+				duel.auto_prep()
 		if duel.state == "show" and duel.banner.visible and duel.rounds <= 4:
 			# a few frames of every step, so the effects can be checked
 			var stp = ["Revela", "Efeitos", "Caça", "Número"].filter(func(w): return duel.b_steps.text.contains("[color=#f0c35a]" + w))
@@ -415,8 +419,10 @@ func _autotest(delta: float) -> void:
 		if duel.rounds == 3 and _once("s9", duel.state == "pick"): _shot("18_round3")
 		if duel.state == "over" and _once("s10", true): _shot("19_result")
 		if at.has("s10") and at_t - at.s10 > 1.0:
-			print("[autotest] rounds=", duel.rounds, " scores=", duel.R.players.map(func(p): return duel.R.score(p)))
+			print("[autotest] rounds=", duel.rounds, " scores=", range(duel.R.players.size()).map(func(k): return duel.R.total(k)))
 			get_tree().quit()
+	if state == "duel" and duel and int(at_t / 20.0) != int((at_t - delta) / 20.0):
+		print("[autotest] t=%d round=%d state=%s" % [at_t, duel.rounds, duel.state])
 	if at_t > 2400.0:
 		print("[autotest] timeout state=", state)
 		get_tree().quit()

@@ -379,7 +379,10 @@ func _autotest(delta: float) -> void:
 			dc.name = "dbgcam"
 			dc.fov = 50
 			add_child(dc)
-		if duel.state == "pick" and at.has("s6") and at_t - at.s6 > 1.0:
+		if duel.state == "pick" and at.has("s6") and duel.rounds == 1 and at_t - at.s6 > 0.2 and at_t - at.s6 < 1.6:
+			duel.seats[0].hover = 1
+		if _once("s6b", at.has("s6") and at_t - at.s6 > 1.0): _shot("06b_hover")
+		if duel.state == "pick" and at.has("s6") and at_t - at.s6 > 1.8:
 			if not at.has("p%d" % duel.rounds):
 				at["p%d" % duel.rounds] = at_t
 				duel._play(0)

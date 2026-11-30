@@ -211,7 +211,7 @@ func _beam() -> void:
 	tip_glow.global_position = a
 	tip_glow.scale = Vector3.ONE * (1.0 + sin(t * 20.0) * 0.3)
 	end_glow.global_position = b
-	end_glow.scale = Vector3.ONE * (1.2 + sin(t * 17.0) * 0.4)
+	end_glow.scale = Vector3.ONE * (1.2 + sin(t * 17.0) * 0.4) * (0.6 if me else 1.0)
 
 func _bez(a: Vector3, b: Vector3, c: Vector3, d: Vector3, u: float) -> Vector3:
 	var v = 1.0 - u
@@ -251,18 +251,35 @@ func _strand(cam: Camera3D, a: Vector3, p1: Vector3, p2: Vector3, b: Vector3, si
 
 func _layout() -> void:
 	var n = fan.size()
+	# The card being pointed at (or the chosen one) comes to the front of the fan,
+	# straightens up and grows a little, and its neighbours slide aside so it is fully visible.
+	var focus = hover if hover >= 0 and hover < n else (sel if sel >= 0 and sel < n else -1)
 	for i in n:
 		var c: Node3D = fan[i]
 		var off = i - (n - 1) * 0.5
 		var lift = sin(t * 1.6 + i * 0.9) * 0.004
-		if i == hover:
-			lift += 0.022
-		if i == sel:
-			lift += 0.045
-		var target = Transform3D(Basis(Vector3(0, 0, 1), -off * 0.13).scaled(Vector3.ONE * fan_scale), Vector3(off * 0.027, 0.045 - abs(off) * 0.004 + lift, off * 0.0016))
+		var ang = -off * 0.13
+		var x = off * 0.027
+		var z = off * 0.0016
+		var sc = fan_scale
+		if focus >= 0:
+			if i == focus:
+				ang *= 0.25
+				z = 0.05 if me else 0.03
+				sc *= 1.18 if me else 1.1
+				lift += 0.03
+			elif i < focus:
+				x -= 0.03
+			else:
+				x += 0.03
+		if i == sel and i != focus:
+			lift += 0.03
+			z += 0.01
+		var target = Transform3D(Basis(Vector3(0, 0, 1), ang).scaled(Vector3.ONE * sc), Vector3(x, 0.045 - abs(off) * 0.004 + lift, z))
 		c.transform = c.transform.interpolate_with(target, 0.25)
 	if me and hover >= 0 and hover < n and aim == null:
-		beam_to = fan[hover].global_position
+		# touch the card's right edge so the glow never covers the art
+		beam_to = fan[hover].global_transform * Vector3(CW * 0.5, -CH * 0.08, 0.002)
 	elif me and beam_to != null and aim == null:
 		beam_to = null
 

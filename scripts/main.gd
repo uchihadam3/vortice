@@ -246,6 +246,11 @@ func _start_duel(kind: String) -> void:
 	G.hud.touch_ui.visible = false
 	var table: Dictionary
 	var rivals: Array = []
+	# the very first duel is the tutorial with Kessa
+	var tutorial = not G.save.get("tutorial_done", false)
+	if tutorial:
+		kind = "kessa"
+		last_duel = {"kind": kind}
 	if kind == "kessa":
 		table = cantina.tables.kessa
 		rivals = [{"id": "kessa", "seat": 2, "node": cantina.npcs.kessa.node}]
@@ -255,6 +260,7 @@ func _start_duel(kind: String) -> void:
 	duel = Duel.new()
 	add_child(duel)
 	duel.finished.connect(_end_duel)
+	duel.tutorial = tutorial
 	duel.start(fp.cam, table, 0, rivals)
 
 func rematch() -> void:
@@ -359,6 +365,7 @@ func _autotest(delta: float) -> void:
 		for k in ["s1", "s2", "m", "s3", "w", "s4", "walk", "s5", "d"]:
 			at[k] = 0.0
 		G.save.seen_rules = true
+		G.save.tutorial_done = OS.get_environment("VORTICE_TUT") == ""
 		_start_duel(OS.get_environment("VORTICE_TABLE") if OS.get_environment("VORTICE_TABLE") != "" else "kessa")
 		return
 	if _once("s1", at_t > 2.2): _shot("01_logo")
@@ -401,6 +408,9 @@ func _autotest(delta: float) -> void:
 				at[key + str(k2)] = true
 				_shot("%s_%d" % [key, k2])
 		if duel.state == "relic" and _once("relic", true): _shot("15_relic_choice")
+		if duel.tut and duel.tut.panel.visible and duel.tut.panel.modulate.a > 0.95:
+			var tk = "t_%d_%s" % [duel.rounds, duel.tut.title.text.left(14).replace(" ", "_").replace("!", "").replace(":", "")]
+			if _once(tk + duel.tut.text.text.left(6), true): _shot(tk)
 		if at.has("p1") and duel.state == "pick" and duel.rounds == 2 and _once("s7", true): _shot("16_round2")
 		if duel.rounds == 3 and _once("s9", duel.state == "pick"): _shot("18_round3")
 		if duel.state == "over" and _once("s10", true): _shot("19_result")

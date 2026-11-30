@@ -57,6 +57,9 @@ var show_wheel: Control
 var show_nodes: Array = []
 const HuntWheel := preload("res://scripts/hunt_wheel.gd")
 const VFX := preload("res://scripts/vfx.gd")
+const Tutorial := preload("res://scripts/tutorial.gd")
+var tutorial = false
+var tut = null
 
 func _font(path: String, w: int) -> FontVariation:
 	var f = FontVariation.new()
@@ -106,7 +109,15 @@ func start(camera: Camera3D, table: Dictionary, me_seat: int, rivals: Array) -> 
 	R.setup(players)
 	_build_ui()
 	_piles()
+	if tutorial:
+		tut = Tutorial.new()
+		add_child(tut)
+		tut.setup(self)
+		tut.rig_hands()
+		rules_panel.visible = false
 	await _sit_down()
+	if tut:
+		await tut.anatomy()
 	await _deal()
 	_next_round()
 
@@ -248,6 +259,9 @@ func _next_round() -> void:
 			seen = "Vidência: %s vai jogar %s (%s %d). " % [R.players[k].name, c.n, _sp(c.s), c.f]
 	_update_preview()
 	set_msg(seen + ("Aponte para uma carta para ver o que ela faz. Todos revelam juntos." if rounds == 1 else "Rodada %d · escolha sua carta." % rounds))
+	if tut and rounds <= 3:
+		set_msg("")
+		tut.round_start(rounds)
 	for i in range(1, seats.size()):
 		seats[i].body.react("Spell_Simple_Idle" if randf() < 0.5 else "Idle_Talking", 0.7)
 
@@ -330,6 +344,10 @@ func _click_at(p: Vector2) -> void:
 	var h = _card_under(p)
 	if h < 0:
 		return
+	if tut and tut.forced != "" and R.players[0].hand[h] != tut.forced:
+		set_msg("Nesta rodada de treino, jogue a carta que a seta mostra.")
+		G.sfx.play("lose", -14.0)
+		return
 	if h == seats[0].sel:
 		_play(h)
 		return
@@ -348,8 +366,12 @@ func _play(i: int) -> void:
 	preview.visible = false
 	set_msg("")
 	var plays: Array = [R.players[0].hand[i]]
+	if tut:
+		tut.hide_coach()
 	for k in range(1, seats.size()):
-		if npc_choice.has(k):
+		if tut and tut.npc_card(rounds) != "" and R.players[k].hand.has(tut.npc_card(rounds)):
+			plays.append(tut.npc_card(rounds))
+		elif npc_choice.has(k):
 			plays.append(npc_choice[k])
 		else:
 			# a rival with Vidência already knows your card

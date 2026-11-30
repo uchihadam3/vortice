@@ -161,6 +161,21 @@ Seres com ícone quadrado também podem virar Relíquia quando ganhos (seção 2
 
 A Coleção 1 está definida carta por carta em `data/cards/porto_ambar.json`.
 
+### 6.1 Estilo de arte por coleção
+Como num TCG de verdade, cada coleção tem a sua direção de arte (ilustradores diferentes), e a moldura acompanha:
+
+| Coleção | Estilo da ilustração | Moldura |
+|---|---|---|
+| **Porto Âmbar** | Pintura digital com volume e luz de pôr do sol (cel-shading suave), cores quentes | Bronze e âmbar |
+| **Marés de Cristal** | Aquarela translúcida, pinceladas visíveis, azuis e verdes frios, reflexos de água | Vidro e prata |
+| **Coração da Colmeia** | Gravura art nouveau: contornos fortes, padrões hexagonais, ouro e sépia | Favos dourados |
+| **Fendas do Vazio** | Arte escura de tinta e neon: fundo preto, traço de luz, contraste extremo | Obsidiana com fendas brilhando |
+| **Lendas de Auren** | Pintura épica *full art* (a arte ocupa a carta inteira), luz dramática | Moldura mínima, folha dourada |
+| **Promos** | Estilo livre (cada promo pode ser de um "artista convidado") | Especial por evento |
+
+Dentro de cada coleção: Raras com fundo mais trabalhado; Lendárias sempre *full art*; versões Brilhantes
+com reflexo animado sobre a arte (shader na mesa 3D).
+
 ---
 
 ## 7. Boosters e produtos

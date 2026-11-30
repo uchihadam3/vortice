@@ -90,6 +90,24 @@ def save(name, x, peak=0.85, rv=True, size=0.45, wet=0.22):
 
 NOTE = lambda n: 440 * 2 ** ((n - 69) / 12)
 
+def brass(f, d, gain=0.35, vib=0.0, bright=1.0, a=0.03, rel=0.12):
+    """Brass-like tone: harmonics fade in as the note opens, slight vibrato."""
+    x = t(d)
+    ph = 2 * np.pi * np.cumsum(f * (1 + vib * np.sin(2 * np.pi * 5.5 * x) * np.minimum(1, x / 0.15))) / SR
+    open_ = np.minimum(1, x / a)
+    w = np.zeros_like(x)
+    for h in range(1, 12):
+        amp = (1 / h) * np.clip(open_ * bright * 1.6 - (h - 1) * 0.12, 0, 1)
+        w += np.sin(ph * h) * amp
+    e = np.minimum(1, x / 0.012) * np.clip((d - x) / rel, 0, 1)
+    return w * e * gain
+
+def drum(d=0.35, gain=0.8, f0=140, f1=50):
+    return mix([(0, tone(f0, f1, d, gain, 'sine', 0.001, 9)), (0, noise(0.08, 200, 3000, gain * 0.4, 0.001, 30))])
+
+def chord(notes, d, gain=0.25, **k):
+    return mix([(0, brass(NOTE(n), d, gain, **k)) for n in notes])
+
 def build():
     # cards
     save('card_slide', mix([(0, noise(0.22, 900, 4500, 0.5, 0.03, 9, sweep=(1600, 7000)))]), 0.6, size=0.2, wet=0.1)
@@ -116,11 +134,19 @@ def build():
     save('relic', mix([(i * 0.09, bell(NOTE(n), 1.3, 0.3, 1.0, 1.4, 2.5)) for i, n in enumerate((72, 76, 79, 84))] + [(0, tone(NOTE(48), NOTE(48), 1.4, 0.2, 'tri', 0.2, 2))]), 0.7, size=1.0, wet=0.35)
     # points and results
     save('coin', mix([(0, bell(NOTE(88), 0.5, 0.45, 2.0, 1.4, 7)), (0.05, bell(NOTE(93), 0.6, 0.4, 2.0, 1.2, 6)), (0, noise(0.02, 5000, 12000, 0.25, 0.001, 150))]), 0.6, size=0.4, wet=0.2)
-    arp = [(i * 0.075, bell(NOTE(n), 0.9, 0.35, 1.0, 1.3, 3.5)) for i, n in enumerate((72, 76, 79, 84, 88))]
-    save('win', mix(arp + [(0.3, tone(NOTE(60), NOTE(60), 0.9, 0.18, 'tri', 0.05, 3)), (0.3, tone(NOTE(67), NOTE(67), 0.9, 0.14, 'tri', 0.05, 3))]), 0.7, size=0.9, wet=0.3)
-    save('lose', mix([(0, tone(NOTE(64), NOTE(64), 0.5, 0.3, 'tri', 0.02, 4)), (0.18, tone(NOTE(60), NOTE(59), 0.8, 0.3, 'tri', 0.02, 3))]), 0.5, size=0.7, wet=0.25)
-    fan = [(i * 0.12, bell(NOTE(n), 1.6, 0.3, 1.0, 1.4, 2)) for i, n in enumerate((67, 72, 76, 79, 84))]
-    save('victory', mix(fan + [(0.5, tone(NOTE(48), NOTE(48), 2.0, 0.25, 'rich', 0.1, 1.5)), (0.5, tone(NOTE(55), NOTE(55), 2.0, 0.2, 'rich', 0.1, 1.5)), (0.5, tone(NOTE(64), NOTE(64), 2.0, 0.18, 'rich', 0.1, 1.5))]), 0.8, size=1.4, wet=0.35)
+    # round won: a short bright "ta-da" (brass G-C, full major chord) with a drum and sparkles
+    save('win', mix([(0, drum(0.3, 0.7)), (0, brass(NOTE(67), 0.14, 0.32, bright=1.2)), (0.16, chord((60, 64, 67, 72), 0.75, 0.16, vib=0.004, bright=1.2)), (0.16, drum(0.4, 0.9, 120, 45))]
+                    + [(0.2 + i * 0.05, bell(NOTE(91 + i * 2), 0.5, 0.08, 2.5, 1, 6)) for i in range(5)]), 0.85, size=0.7, wet=0.25)
+    # round lost: a soft, low, falling "wah-wah"
+    save('lose', mix([(0, brass(NOTE(55), 0.32, 0.3, vib=0.012, bright=0.45, rel=0.1)), (0.34, brass(NOTE(54), 0.32, 0.3, vib=0.012, bright=0.4, rel=0.1)), (0.68, brass(NOTE(53), 0.7, 0.32, vib=0.02, bright=0.35, rel=0.35))]), 0.55, size=0.6, wet=0.2)
+    # tie: two equal neutral notes
+    save('tie', mix([(0, bell(NOTE(74), 0.5, 0.35, 1.0, 1.2, 6)), (0.18, bell(NOTE(74), 0.6, 0.35, 1.0, 1.2, 5))]), 0.5, size=0.5, wet=0.25)
+    # match won: a proper fanfare
+    seq = [(0.0, 67, 0.16), (0.18, 67, 0.16), (0.36, 67, 0.16), (0.54, 72, 0.9)]
+    parts = [(st, brass(NOTE(n), d, 0.3, bright=1.25, vib=0.004)) for st, n, d in seq]
+    parts += [(0.54, chord((48, 55, 60, 64), 1.4, 0.14, vib=0.004, bright=1.1)), (0.54, drum(0.6, 1.0, 110, 40)), (0.0, drum(0.25, 0.5)), (0.36, drum(0.25, 0.5))]
+    parts += [(0.6 + i * 0.06, bell(NOTE(84 + [0, 4, 7, 12, 16, 19][i]), 0.9, 0.12, 2.5, 1, 4)) for i in range(6)]
+    save('victory', mix(parts), 0.9, size=1.2, wet=0.3)
 
 OUT = sys.argv[1]
 build()

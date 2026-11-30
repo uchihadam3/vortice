@@ -27,6 +27,8 @@ var slots: Array = []           # card node per player once played
 var turn_i = 0
 var shown_score: Array = []     # what the scoreboard shows (counts up as won cards arrive)
 var mesa: HBoxContainer         # the cards already on the table this round, big enough to read
+var callout: VBoxContainer
+var callout_id = 0
 var table_hover: Node3D = null  # a face-up card on the table under the pointer
 signal relic_picked(id: String)
 var relic_panel: PanelContainer
@@ -274,7 +276,7 @@ func _advance() -> void:
 			if turn_i == 0:
 				set_msg("Você joga primeiro: sua carta fica aberta e os outros respondem a ela.")
 			elif turn_i == order.size() - 1:
-				set_msg("Sua vez, por último: as cartas brilhando em verde vencem a rodada.")
+				set_msg("Sua vez, por último: você vê todas as cartas da mesa. Escolha bem.")
 			else:
 				set_msg("Sua vez: veja as cartas na mesa e responda. Ainda falta jogar depois de você.")
 			G.sfx.play("your_turn", -4.0, 0.0)
@@ -429,6 +431,9 @@ func _npc_play(k: int, id: String) -> void:
 
 ## Green glow = this card wins the round now; gold = it ties. Only when every other card is already on the table.
 func _update_hints() -> void:
+	_clear_hints()
+
+func _update_hints_unused() -> void:
 	var unknown = 0
 	for j in range(1, plays.size()):
 		if plays[j] == null:
@@ -541,30 +546,36 @@ func _reveal(slots: Array, plays: Array) -> void:
 			_change_label(labels[ch.p], ch.from, ch.to)
 		await _wait_step(1.5)
 		_clear_fx()
-	# ---- 2 · hunt: the hunter leaps at its prey
+	# ---- 2 · hunt: the hunter leaps at its prey and the result shows at once
 	var hunt: Dictionary = out.steps.filter(func(st): return st.k == "hunt")[0]
 	if hunt.pairs.size() > 0 or hunt.blocked.size() > 0:
 		_steps(2)
 		show_wheel.visible = true
 		await get_tree().create_timer(0.4).timeout
+		if hunt.cycle:
+			_callout("TODOS SE CAÇAM", "as caças se anulam: ninguém sai, vale o número", Color(0.85, 0.85, 1.0))
+			await _wait_step(1.6)
+		var gone: Array = []
 		for pr in hunt.pairs:
 			await _attack(slots[pr.a], slots[pr.b], G.SP[G.by_id[plays[pr.a]].s].c, false)
+			if hunt.cycle:
+				_burst(slots[pr.b].global_position, Color(1, 1, 1), 18)
+				_tag(slots[pr.b].global_position, "ANULADA", Color(0.85, 0.85, 1.0))
+			elif not gone.has(pr.b):
+				gone.append(pr.b)
+				_knock_out(slots[pr.b])
+				labels[pr.b].modulate = Color(1, 1, 1, 0.25)
+				_tag(slots[pr.b].global_position, "CAÇADA", Color(1.0, 0.35, 0.3))
+				_callout("CAÇADA!", "%s de %s caça %s de %s: sai da rodada" % [_sp(G.by_id[plays[pr.a]].s), _who(pr.a), _sp(G.by_id[plays[pr.b]].s), _who(pr.b)], Color(1.0, 0.4, 0.3))
+			await _wait_step(1.3)
 		for pr in hunt.blocked:
 			var wall = _find(relic_nodes[pr.b], pr.src)
 			if wall:
 				_pulse(wall, Color(0.55, 0.85, 1.0))
 			await _attack(slots[pr.a], slots[pr.b], G.SP[G.by_id[plays[pr.a]].s].c, true)
-		await get_tree().create_timer(0.3).timeout
-		if hunt.cycle:
-			# everyone was hunted at once: nobody falls
-			for c in slots:
-				_burst(c.global_position, Color(1, 1, 1), 14)
-			G.sfx.play("eclipse", -6.0)
-		else:
-			for p in hunt.out:
-				_knock_out(slots[p])
-				labels[p].modulate = Color(1, 1, 1, 0.25)
-		await _wait_step(1.6)
+			_tag(slots[pr.b].global_position, "PROTEGIDA", Color(0.55, 0.85, 1.0))
+			_callout("BLOQUEADO!", "a Muralha de %s protege a carta da caça" % _who(pr.b), Color(0.55, 0.85, 1.0))
+			await _wait_step(1.3)
 		show_wheel.visible = false
 	# ---- 3 · number
 	_steps(3)
@@ -573,16 +584,33 @@ func _reveal(slots: Array, plays: Array) -> void:
 		G.sfx.play("eclipse")
 		_pulse(slots[num.eclipse], Color(0.45, 0.35, 1.0))
 		_eclipse(true)
-		await get_tree().create_timer(0.8).timeout
+		_callout("ECLIPSE", "nesta rodada o MENOR número vence", Color(0.6, 0.5, 1.0))
+		await _wait_step(1.5)
 	for p in num.alive:
 		var c: Node3D = slots[p]
 		var tw = create_tween()
 		tw.tween_property(c, "global_position", c.global_position + Vector3(0, 0.05, 0), 0.3).set_trans(Tween.TRANS_BACK)
 		labels[p].scale = Vector3.ONE * 1.4
 		create_tween().tween_property(labels[p], "scale", Vector3.ONE, 0.3)
-	G.sfx.play("tick_up", -4.0)
-	await _wait_step(1.1)
 	var w: int = out.winner
+	var reason = ""
+	if num.alive.size() == 1:
+		reason = "venceu pela caça: só a carta dele sobrou" if w != 0 else "venceu pela caça: só a sua carta sobrou"
+	else:
+		var alive_sorted: Array = num.alive.duplicate()
+		alive_sorted.sort_custom(func(x, y): return out.rows[x].f > out.rows[y].f if num.eclipse < 0 else out.rows[x].f < out.rows[y].f)
+		var parts: Array = []
+		for p in alive_sorted:
+			parts.append("%s %d" % [_who(p), out.rows[p].f])
+		var sign = "  >  " if num.eclipse < 0 else "  <  "
+		if w < 0:
+			sign = "  =  "
+		_callout(sign.strip_edges().replace("=", "EMPATE").replace(">", "MAIOR NÚMERO").replace("<", "MENOR NÚMERO"), sign.join(parts), Color(1.0, 0.86, 0.4))
+		G.sfx.play("tick_up", -4.0)
+		await _wait_step(1.6)
+		reason = "venceu pelo número" if num.eclipse < 0 else "venceu pelo Eclipse (menor número)"
+		if num.diplo >= 0:
+			reason = "empatou, mas a Diplomacia desempata"
 	if w >= 0:
 		var wl: Label3D = labels[w]
 		wl.modulate = Color(1.0, 0.82, 0.35)
@@ -595,15 +623,22 @@ func _reveal(slots: Array, plays: Array) -> void:
 				_dim(slots[p], true)
 				labels[p].modulate = Color(1, 1, 1, 0.3)
 		var gain = out.won.size() + out.pot_taken.size()
-		G.sfx.play("win" if w == 0 else "lose", 0.0 if w == 0 else -4.0, 0.0)
+		if w == 0:
+			G.sfx.play("win", 0.0, 0.0)
+			_callout("VOCÊ VENCEU A RODADA!", "%s · leva %d cartas = +%d pontos" % [reason.trim_prefix("venceu "), gain, gain], Color(1.0, 0.84, 0.3))
+		else:
+			G.sfx.play("lose", -2.0, 0.0)
+			_callout("%s VENCEU A RODADA" % R.players[w].name.to_upper(), "%s · leva %d cartas" % [reason.trim_prefix("venceu "), gain], Color(1.0, 0.5, 0.45))
 		for i in range(1, seats.size()):
 			seats[i].body.react("Spell_Simple_Shoot" if i == w else ("Hit_Head" if randf() < 0.5 else "Idle_Talking"), 1.0)
 	else:
-		G.sfx.play("lose", -6.0)
+		G.sfx.play("tie", -2.0, 0.0)
 		for p in num.tie:
 			_pulse(slots[p], Color(1.0, 0.78, 0.4))
-		_float(center + Vector3(0, 0.08, 0), "=", Color(1.0, 0.86, 0.4), 160)
-	await _wait_step(2.0)
+		_callout("EMPATE", "as cartas empatadas ficam no Vórtice para a próxima rodada", Color(1.0, 0.86, 0.4))
+	await _wait_step(2.4)
+	if tut and rounds <= 3:
+		await tut.explain(_explain(out, plays))
 	# ---- clean up and back to your chair
 	_eclipse(false)
 	for l in labels:
@@ -689,6 +724,50 @@ func _reveal(slots: Array, plays: Array) -> void:
 		_finish(over)
 	else:
 		_next_round()
+
+## A big, short announcement in the middle of the screen for whatever just happened on the table.
+func _callout(title: String, sub: String, col: Color) -> void:
+	var t: Label = callout.get_meta("t")
+	var b: Label = callout.get_meta("b")
+	t.text = title
+	t.add_theme_color_override("font_color", col)
+	b.text = sub
+	callout.visible = true
+	callout.pivot_offset = callout.size * 0.5
+	callout.scale = Vector2.ONE * 0.6
+	callout.modulate.a = 0.0
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(callout, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(callout, "modulate:a", 1.0, 0.15)
+	var my = callout_id + 1
+	callout_id = my
+	await get_tree().create_timer(2.2).timeout
+	if callout_id == my:
+		create_tween().tween_property(callout, "modulate:a", 0.0, 0.3)
+
+## What happened this round, in plain words (used by the tutorial).
+func _explain(out: Dictionary, plays: Array) -> String:
+	var lines: Array = []
+	var hunt: Dictionary = out.steps.filter(func(st): return st.k == "hunt")[0]
+	for pr in hunt.pairs:
+		var a: Dictionary = G.by_id[plays[pr.a]]
+		var b: Dictionary = G.by_id[plays[pr.b]]
+		if hunt.cycle:
+			lines.append("%s caçou %s, mas todas se caçaram ao mesmo tempo e ninguém saiu." % [a.n, b.n])
+		else:
+			lines.append("%s (%s) caçou %s (%s): a carta caçada sai da rodada, mesmo que o número seja maior." % [a.n, _sp(a.s), b.n, _sp(b.s)])
+	for pr in hunt.blocked:
+		lines.append("%s tentou caçar %s, mas a Muralha protegeu." % [G.by_id[plays[pr.a]].n, G.by_id[plays[pr.b]].n])
+	var num: Dictionary = out.steps.filter(func(st): return st.k == "num")[0]
+	if num.alive.size() > 1:
+		var parts: Array = []
+		for p in num.alive:
+			parts.append("%s %d" % [_who(p), out.rows[p].f])
+		lines.append("Sobraram %s: %s." % [" e ".join(parts), "venceu o maior" if num.eclipse < 0 else "com Eclipse, venceu o menor"])
+	if out.winner >= 0:
+		var gain = out.won.size() + out.pot_taken.size()
+		lines.append("%s levou as %d cartas da mesa: +%d pontos." % [_who(out.winner), gain, gain])
+	return "\n".join(lines)
 
 ## A won card lands on the winner's pile: +1 floats up, the scoreboard counts and a coin chimes, higher each time.
 func _score_tick(w: int, at: Vector3, k: int) -> void:
@@ -1281,8 +1360,6 @@ func _update_preview() -> void:
 	if c.a != "":
 		var A: Dictionary = G.AB[c.a]
 		t += "[color=#%s][b]%s[/b][/color] — %s\n" % ["7fc0ff" if A.k == "fld" else "d8b6ff", A.n, A.d]
-	if from_hand and state == "pick":
-		t += _prediction(id)
 	if from_hand:
 		var bonus: Array = []
 		for rid in R.players[0].relics:
@@ -1571,6 +1648,36 @@ Quem vence leva [b]todas as cartas da mesa[/b]: cada uma vale 1 ponto. Faça %d 
 	bv.add_child(b_hint)
 	banner.visible = false
 	root.add_child(banner)
+	# big announcements in the middle of the screen
+	callout = VBoxContainer.new()
+	callout.set_anchors_preset(Control.PRESET_CENTER)
+	callout.anchor_top = 0.42
+	callout.anchor_bottom = 0.42
+	callout.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	callout.grow_vertical = Control.GROW_DIRECTION_BOTH
+	callout.custom_minimum_size = Vector2(1100, 0)
+	callout.offset_left = -550
+	callout.offset_right = 550
+	callout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ct = Label.new()
+	ct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ct.add_theme_font_override("font", f_syne)
+	ct.add_theme_font_size_override("font_size", 62)
+	ct.add_theme_constant_override("outline_size", 16)
+	ct.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.08, 0.95))
+	callout.add_child(ct)
+	var cb = Label.new()
+	cb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cb.add_theme_font_override("font", f_fig)
+	cb.add_theme_font_size_override("font_size", 28)
+	cb.add_theme_constant_override("outline_size", 10)
+	cb.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.08, 0.95))
+	callout.add_child(cb)
+	callout.set_meta("t", ct)
+	callout.set_meta("b", cb)
+	callout.visible = false
+	root.add_child(callout)
 	# cards already on the table this round
 	mesa = HBoxContainer.new()
 	mesa.position = Vector2(24, 84)

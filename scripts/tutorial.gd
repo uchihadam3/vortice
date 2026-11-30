@@ -168,10 +168,15 @@ func round_start(r: int) -> void:
 			say("Rodada 2: quem venceu joga primeiro", "Você venceu, então agora joga primeiro e a Kessa vai ver sua carta. Sua Muralha protege seus Humanos da caça. Jogue a Diplomata Sora.", _fan_point("sora"), false)
 		3:
 			forced = ""
-			await say("Agora é com você!", "A Muralha protegeu a Sora da caça, mas a Kessa respondeu com um 6 e venceu o 4. Quando você joga por último, as cartas que VENCEM brilham em verde. Aponte uma carta para ver o resultado antes de jogar!")
+			await say("Agora é com você!", "A Muralha protegeu a Sora da caça, mas a Kessa respondeu com um 6 e venceu o 4. Quando você joga por último, olhe as cartas da mesa e pense: qual carta sua caça a deles, ou tem número maior?")
 			hide_coach()
 			G.save.tutorial_done = true
 			G.persist()
+
+## After each training round: what happened, in plain words.
+func explain(body: String) -> void:
+	await say("O que aconteceu", body)
+	hide_coach()
 
 func npc_card(r: int) -> String:
 	return SCRIPT_NPC.get(r, "")

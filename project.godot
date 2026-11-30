@@ -11,6 +11,7 @@ boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/show_image=false
 
 [autoload]
+Patcher="*res://scripts/patcher.gd"
 G="*res://scripts/g.gd"
 
 [display]

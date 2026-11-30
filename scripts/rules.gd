@@ -14,11 +14,13 @@ extends RefCounted
 var players: Array = []   # {name, npc, me, deck[], hand[], field[], relics[], sp[]}
 var pot: Array = []       # [{p, c}] cards left in the Vórtice after a tie
 var target = 14
+var leader = 1            # who lays the first card face up this round (the last round's winner)
 const MAX_RELICS := 2
 
 func setup(list: Array) -> void:
 	players = list
 	target = 14 if players.size() == 2 else 16
+	leader = 1
 	pot = []
 	for p in players:
 		p.deck.shuffle()
@@ -147,6 +149,8 @@ func resolve(plays: Array) -> Dictionary:
 		players[i].hand.erase(plays[i])
 	var w: int = out.winner
 	if w >= 0:
+		leader = w
+	if w >= 0:
 		var wp: Dictionary = players[w]
 		for i in players.size():
 			if i != w and card(plays[i]).a == "eco":
@@ -203,6 +207,16 @@ func set_relic(p: int, id: String) -> String:
 		dropped = pl.relics.pop_front()
 	pl.relics.append(id)
 	return dropped
+
+## Turn order: the leader first, then round the table. Whoever holds Vidência always plays last.
+func turn_order() -> Array:
+	var n = players.size()
+	var order: Array = []
+	for k in n:
+		order.append((leader + k) % n)
+	var last: Array = order.filter(func(p): return has_relic(p, "aur") != "")
+	var first: Array = order.filter(func(p): return has_relic(p, "aur") == "")
+	return first + last
 
 func game_over() -> Array:
 	var best = 0

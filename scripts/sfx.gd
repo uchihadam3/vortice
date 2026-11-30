@@ -170,6 +170,11 @@ func _build_sfx() -> void:
 	lib.step = _wav(_noise(0.07, 600, 200, 45, 0.25, 0.003))
 	lib.glass_clink = _wav(_mix([_tone(0.4, 2400, 2400, 9, 0.06, 0), _tone(0.4, 3700, 3700, 10, 0.04, 0)], [0.0, 0.01]))
 	lib.talk = _wav(_mix([_tone(0.12, 210, 260, 14, 0.08, 3), _tone(0.12, 240, 200, 14, 0.07, 3), _tone(0.14, 190, 230, 12, 0.07, 3)], [0.0, 0.13, 0.27]))
+	# hand-made effects rendered offline (tools/sfx/make_sfx.py) replace the quick synth ones
+	for n in ["card_slide", "card_place", "card_flip", "shuffle", "hover", "ui", "your_turn", "reveal", "magic", "tick_up", "poison", "whoosh", "impact", "shatter", "glass_clink", "eclipse", "relic", "coin", "win", "lose", "victory"]:
+		var path = "res://assets/sfx/%s.wav" % n
+		if ResourceLoader.exists(path):
+			lib[n] = load(path)
 
 func _build_music() -> void:
 	var bpm = 84.0
@@ -249,6 +254,16 @@ func play(name: String, vol_db := 0.0, pitch_var := 0.06) -> void:
 	p.stream = lib[name]
 	p.volume_db = vol_db
 	p.pitch_scale = max(0.3, rate * (1.0 + randf_range(-pitch_var, pitch_var)))
+	p.play()
+
+func play_pitch(name: String, vol_db: float, pitch: float) -> void:
+	if not lib.has(name):
+		return
+	var p: AudioStreamPlayer = players[idx]
+	idx = (idx + 1) % players.size()
+	p.stream = lib[name]
+	p.volume_db = vol_db
+	p.pitch_scale = pitch
 	p.play()
 
 func set_time(ts: float) -> void:

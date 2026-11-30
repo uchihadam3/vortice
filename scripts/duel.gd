@@ -21,7 +21,12 @@ var back_tex: Texture2D
 var stack_nodes: Array = []     # per player: won cards, face down
 var relic_nodes: Array = []     # per player: Relíquias, face up
 var pot_nodes: Array = []       # cards in the Vórtice, face up
-var npc_choice = {}             # rival -> card already chosen this round (shown by Vidência)
+var order: Array = []           # who plays this round, in turn
+var plays: Array = []           # card id per player once played (null = not yet)
+var slots: Array = []           # card node per player once played
+var turn_i = 0
+var shown_score: Array = []     # what the scoreboard shows (counts up as won cards arrive)
+var mesa: HBoxContainer         # the cards already on the table this round, big enough to read
 var table_hover: Node3D = null  # a face-up card on the table under the pointer
 signal relic_picked(id: String)
 var relic_panel: PanelContainer
@@ -168,7 +173,7 @@ func _card_mat(t: Texture2D) -> StandardMaterial3D:
 
 func set_face(n: Node3D, id: String) -> void:
 	n.set_meta("id", id)
-	(n.get_node("front") as MeshInstance3D).material_override = _card_mat(tex[id])
+	(n.get_node("front") as MeshInstance3D).material_override = _card_mat(tex.get(id, back_tex) if id != "" else back_tex)
 
 ## A card lying in front of a player: top edge points to the table centre.
 func flat_basis(dir: Vector3, face_up: bool) -> Basis:
@@ -240,30 +245,64 @@ func _deal() -> void:
 # ---------------- rounds ----------------
 func _next_round() -> void:
 	rounds += 1
-	state = "pick"
 	seats[0].sel = -1
 	seats[0].hover = -1
+	if shown_score.is_empty():
+		for p in R.players:
+			shown_score.append(R.score(p))
 	_update_top()
 	play_btn.visible = false
-	npc_choice = {}
-	var seen = ""
-	if R.has_relic(0, "aur") != "":
-		var cand: Array = []
-		for k in range(1, seats.size()):
-			if R.has_relic(k, "aur") == "":
-				cand.append(k)
-		if cand.size() > 0:
-			var k = cand[randi() % cand.size()]
-			npc_choice[k] = R.ai_pick(k)
-			var c: Dictionary = G.by_id[npc_choice[k]]
-			seen = "Vidência: %s vai jogar %s (%s %d). " % [R.players[k].name, c.n, _sp(c.s), c.f]
-	_update_preview()
-	set_msg(seen + ("Aponte para uma carta para ver o que ela faz. Todos revelam juntos." if rounds == 1 else "Rodada %d · escolha sua carta." % rounds))
-	if tut and rounds <= 3:
-		set_msg("")
-		tut.round_start(rounds)
+	order = R.turn_order()
+	plays = []
+	plays.resize(seats.size())
+	slots = []
+	slots.resize(seats.size())
+	turn_i = 0
+	_update_mesa()
 	for i in range(1, seats.size()):
 		seats[i].body.react("Spell_Simple_Idle" if randf() < 0.5 else "Idle_Talking", 0.7)
+	_advance()
+
+## Players lay their cards one after another, face up; whoever plays later sees everything before them.
+func _advance() -> void:
+	while turn_i < order.size():
+		var p: int = order[turn_i]
+		if p == 0:
+			state = "pick"
+			_update_preview()
+			_update_hints()
+			if turn_i == 0:
+				set_msg("Você joga primeiro: sua carta fica aberta e os outros respondem a ela.")
+			elif turn_i == order.size() - 1:
+				set_msg("Sua vez, por último: as cartas brilhando em verde vencem a rodada.")
+			else:
+				set_msg("Sua vez: veja as cartas na mesa e responda. Ainda falta jogar depois de você.")
+			G.sfx.play("your_turn", -4.0, 0.0)
+			if tut and rounds <= 3:
+				set_msg("")
+				tut.round_start(rounds)
+			return
+		state = "anim"
+		set_msg("%s está pensando..." % R.players[p].name)
+		await get_tree().create_timer(0.7).timeout
+		var known = {}
+		for j in plays.size():
+			if plays[j] != null:
+				known[j] = plays[j]
+		var id = ""
+		if tut and tut.npc_card(rounds) != "" and R.players[p].hand.has(tut.npc_card(rounds)):
+			id = tut.npc_card(rounds)
+		else:
+			id = R.ai_pick(p, known)
+		plays[p] = id
+		await _npc_play(p, id)
+		var c: Dictionary = G.by_id[id]
+		set_msg("%s jogou %s · %s %d" % [R.players[p].name, c.n, _sp(c.s), c.f])
+		_update_mesa()
+		turn_i += 1
+		await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.4).timeout
+	await _reveal(slots, plays)
 
 func _input(e: InputEvent) -> void:
 	if state == "intro":
@@ -321,6 +360,9 @@ func _card_under(p: Vector2) -> int:
 
 func _table_card_under(p: Vector2) -> Node3D:
 	var list: Array = pot_nodes.duplicate()
+	for c in slots:
+		if c != null:
+			list.append(c)
 	for r in relic_nodes:
 		list.append_array(r)
 	for c in list:
@@ -337,7 +379,7 @@ func _hover_at(p: Vector2) -> void:
 	if h != seats[0].hover:
 		seats[0].hover = h
 		if h >= 0:
-			G.sfx.play("card_slide", -20.0, 0.2)
+			G.sfx.play("hover", -10.0, 0.15)
 		_update_preview()
 
 func _click_at(p: Vector2) -> void:
@@ -365,35 +407,81 @@ func _play(i: int) -> void:
 	play_btn.visible = false
 	preview.visible = false
 	set_msg("")
-	var plays: Array = [R.players[0].hand[i]]
+	_clear_hints()
 	if tut:
 		tut.hide_coach()
-	for k in range(1, seats.size()):
-		if tut and tut.npc_card(rounds) != "" and R.players[k].hand.has(tut.npc_card(rounds)):
-			plays.append(tut.npc_card(rounds))
-		elif npc_choice.has(k):
-			plays.append(npc_choice[k])
-		else:
-			# a rival with Vidência already knows your card
-			plays.append(R.ai_pick(k, {0: plays[0]} if R.has_relic(k, "aur") != "" else {}))
-	var slots: Array = []
-	slots.resize(seats.size())
-	# rivals pull a card from their fans at their own pace while you lay yours down
-	for k in range(1, seats.size()):
-		_npc_play(k, plays[k], slots)
-	slots[0] = await seats[0].play_from_fan(i, slot_pos(0), flat_basis(seat_dirs[0], false))
-	while slots.has(null):
-		await get_tree().process_frame
-	await get_tree().create_timer(0.3).timeout
-	await _reveal(slots, plays)
+	plays[0] = R.players[0].hand[i]
+	G.sfx.play("card_slide", -2.0)
+	slots[0] = await seats[0].play_from_fan(i, slot_pos(0), flat_basis(seat_dirs[0], true))
+	G.sfx.play("card_place", 0.0)
+	_update_mesa()
+	turn_i += 1
+	_advance()
 
-func _npc_play(k: int, id: String, slots: Array) -> void:
-	await get_tree().create_timer(randf_range(0.1, 0.7)).timeout
+func _npc_play(k: int, id: String) -> void:
 	var s = seats[k]
 	var idx = randi() % max(1, s.fan.size())
 	set_face(s.fan[idx], id)
 	s.body.react("Interact", 1.2)
-	slots[k] = await s.play_from_fan(idx, slot_pos(k), flat_basis(seat_dirs[k], false))
+	G.sfx.play("card_slide", -4.0)
+	slots[k] = await s.play_from_fan(idx, slot_pos(k), flat_basis(seat_dirs[0], true))
+	G.sfx.play("card_place", -1.0)
+
+## Green glow = this card wins the round now; gold = it ties. Only when every other card is already on the table.
+func _update_hints() -> void:
+	var unknown = 0
+	for j in range(1, plays.size()):
+		if plays[j] == null:
+			unknown += 1
+	var fan: Array = seats[0].fan
+	var hand: Array = R.players[0].hand
+	for i in min(fan.size(), hand.size()):
+		var m: StandardMaterial3D = (fan[i].get_node("front") as MeshInstance3D).material_override
+		m.emission = Color(1, 1, 1)
+		m.emission_energy_multiplier = 0.04
+		if unknown == 0:
+			var hyp = plays.duplicate()
+			hyp[0] = hand[i]
+			var ev = R.evaluate(hyp)
+			if ev.winner == 0:
+				m.emission = Color(0.3, 1.0, 0.4)
+				m.emission_energy_multiplier = 0.45
+			elif ev.tie.has(0):
+				m.emission = Color(1.0, 0.8, 0.3)
+				m.emission_energy_multiplier = 0.35
+
+func _clear_hints() -> void:
+	for c in seats[0].fan:
+		var m: StandardMaterial3D = (c.get_node("front") as MeshInstance3D).material_override
+		m.emission = Color(1, 1, 1)
+		m.emission_energy_multiplier = 0.04
+
+## The cards already played this round, shown big at the top left so they can be read on any screen.
+func _update_mesa() -> void:
+	for ch in mesa.get_children():
+		ch.queue_free()
+	var any = false
+	for p in order:
+		if plays.size() > p and plays[p] != null:
+			any = true
+			var v = VBoxContainer.new()
+			v.add_theme_constant_override("separation", 2)
+			var tr = TextureRect.new()
+			tr.texture = tex[plays[p]]
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.custom_minimum_size = Vector2(104, 146)
+			v.add_child(tr)
+			var l = Label.new()
+			l.text = _who(p)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.add_theme_font_override("font", f_syne)
+			l.add_theme_font_size_override("font_size", 18)
+			l.add_theme_constant_override("outline_size", 6)
+			l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+			v.add_child(l)
+			mesa.add_child(v)
+	mesa.visible = any
 
 ## The round plays out on the table with as little text as possible: cards flip, magic flies between them,
 ## hunters strike their prey, numbers float over the cards, and the winner lights up.
@@ -405,11 +493,9 @@ func _reveal(slots: Array, plays: Array) -> void:
 	set_msg("")
 	_steps(0)
 	await get_tree().create_timer(0.7).timeout
+	mesa.visible = false
 	G.sfx.play("reveal")
-	var sb = flat_basis(seat_dirs[0], true)
-	for i in n:
-		seats[i].flip(slots[i], sb)
-	await get_tree().create_timer(0.75).timeout
+	await get_tree().create_timer(0.3).timeout
 	var labels: Array = []
 	for i in n:
 		_burst(slots[i].global_position, G.SP[G.by_id[plays[i]].s].c, 18)
@@ -437,7 +523,7 @@ func _reveal(slots: Array, plays: Array) -> void:
 			from_node = slots[st.p]
 		_pulse(from_node, col)
 		VFX.play(self, "magic_circle", from_node.global_position + Vector3(0, 0.005, 0), 0.34, col, 1.3, true)
-		G.sfx.play("poison" if st.a == "ven" else "tick_up", -3.0)
+		G.sfx.play("poison" if st.a == "ven" else "magic", -3.0)
 		await get_tree().create_timer(0.35).timeout
 		for ch in st.changes:
 			var target: Node3D = slots[ch.p]
@@ -450,6 +536,8 @@ func _reveal(slots: Array, plays: Array) -> void:
 			else:
 				VFX.play(self, "buff", target.global_position + Vector3(0, 0.09, 0), 0.32, col, 1.2)
 			_tint(target, col)
+			if ch.to > ch.from:
+				G.sfx.play("tick_up", -4.0, 0.0)
 			_change_label(labels[ch.p], ch.from, ch.to)
 		await _wait_step(1.5)
 		_clear_fx()
@@ -476,8 +564,6 @@ func _reveal(slots: Array, plays: Array) -> void:
 			for p in hunt.out:
 				_knock_out(slots[p])
 				labels[p].modulate = Color(1, 1, 1, 0.25)
-			if hunt.out.size() > 0:
-				G.sfx.play("lose", -8.0)
 		await _wait_step(1.6)
 		show_wheel.visible = false
 	# ---- 3 · number
@@ -509,8 +595,7 @@ func _reveal(slots: Array, plays: Array) -> void:
 				_dim(slots[p], true)
 				labels[p].modulate = Color(1, 1, 1, 0.3)
 		var gain = out.won.size() + out.pot_taken.size()
-		_float(slots[w].global_position + _away() * 0.33 + Vector3(0, 0.06, 0), "+%d" % gain, Color(1.0, 0.86, 0.4), 130)
-		G.sfx.play("win" if w == 0 else "lose", 0.0 if w == 0 else -2.0)
+		G.sfx.play("win" if w == 0 else "lose", 0.0 if w == 0 else -4.0, 0.0)
 		for i in range(1, seats.size()):
 			seats[i].body.react("Spell_Simple_Shoot" if i == w else ("Hit_Head" if randf() < 0.5 else "Idle_Talking"), 1.0)
 	else:
@@ -547,10 +632,14 @@ func _reveal(slots: Array, plays: Array) -> void:
 			won_nodes.append(slots[x.p])
 		won_nodes.append_array(pot_nodes)
 		pot_nodes = []
+		var k = 0
 		for c in won_nodes:
 			stack_nodes[w].append(c)
-			seats[w].slide(c, Transform3D(flat_basis(seat_dirs[w], false).rotated(Vector3.UP, randf_range(-0.07, 0.07)), stack_pos(w, stack_nodes[w].size() - 1)))
-			await get_tree().create_timer(0.3).timeout
+			var to = stack_pos(w, stack_nodes[w].size() - 1)
+			seats[w].slide(c, Transform3D(flat_basis(seat_dirs[w], false).rotated(Vector3.UP, randf_range(-0.07, 0.07)), to))
+			await get_tree().create_timer(0.42).timeout
+			_score_tick(w, to, k)
+			k += 1
 		await get_tree().create_timer(0.7).timeout
 		for fd in out.flipped_down:
 			_relic_down(fd.p, fd.c)
@@ -571,7 +660,7 @@ func _reveal(slots: Array, plays: Array) -> void:
 				_relic_up(w, pick)
 				var A: Dictionary = G.AB[G.by_id[pick].a]
 				set_msg("%s vira %s para cima: Relíquia %s (%s)." % [_who(w), G.by_id[pick].n, A.n, A.t])
-				G.sfx.play("card_flip")
+				G.sfx.play("relic", -2.0, 0.0)
 				await get_tree().create_timer(1.8).timeout
 	else:
 		for i in out.to_pot:
@@ -592,12 +681,27 @@ func _reveal(slots: Array, plays: Array) -> void:
 	if drawn_any:
 		await get_tree().create_timer(1.35).timeout
 	_sync_my_fan()
+	for i in R.players.size():
+		shown_score[i] = R.score(R.players[i])
 	_update_top()
 	var over: Array = R.game_over()
 	if over.size() > 0:
 		_finish(over)
 	else:
 		_next_round()
+
+## A won card lands on the winner's pile: +1 floats up, the scoreboard counts and a coin chimes, higher each time.
+func _score_tick(w: int, at: Vector3, k: int) -> void:
+	shown_score[w] += 1
+	_update_top()
+	var lbl = top_box.get_child(w) if w < top_box.get_child_count() else null
+	if lbl:
+		lbl.pivot_offset = lbl.size * 0.5
+		lbl.scale = Vector2.ONE * 1.35
+		lbl.create_tween().tween_property(lbl, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
+	_float(at + Vector3(0, 0.05, 0), "+1", Color(1.0, 0.86, 0.35), 110)
+	VFX.play(self, "victory", at + Vector3(0, 0.004, 0), 0.22, Color(1, 1, 1), 0.6, true)
+	G.sfx.play_pitch("coin", -2.0, 1.0 + k * 0.09)
 
 func _find(list: Array, id: String) -> Node3D:
 	for c in list:
@@ -855,7 +959,7 @@ func _attack(a: Node3D, b: Node3D, col: Color, blocked: bool) -> void:
 	var tw = create_tween()
 	tw.tween_property(a, "global_position", pa - dn * 0.05 + Vector3(0, 0.12, 0), 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await tw.finished
-	G.sfx.play("card_slide", -1.0, 0.3)
+	G.sfx.play("whoosh", -2.0, 0.1)
 	var trail = _arc(a.global_position, strike, col, 0.01)
 	tw = create_tween()
 	tw.tween_property(a, "global_position", strike, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -870,8 +974,7 @@ func _attack(a: Node3D, b: Node3D, col: Color, blocked: bool) -> void:
 		_burst(pb, Color(1, 1, 1), 16)
 		VFX.play(self, "claws", pb + Vector3(0, 0.06, 0), 0.4, col, 0.7)
 		VFX.play(self, "impact", pb + Vector3(0, 0.05, 0), 0.5, col, 0.8)
-		G.sfx.play("card_place", 2.0)
-		G.sfx.play("poison", -10.0)
+		G.sfx.play("impact", 0.0, 0.08)
 		var flash = OmniLight3D.new()
 		flash.light_color = col
 		flash.light_energy = 4.0
@@ -937,6 +1040,7 @@ func _knock_out(c: Node3D) -> void:
 	x.create_tween().tween_property(x, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK)
 	_burst(p, Color(1.0, 0.3, 0.25), 20)
 	VFX.play(self, "shatter", p + Vector3(0, 0.05, 0), 0.4, Color(1.0, 0.45, 0.4), 0.9)
+	G.sfx.play("shatter", -3.0)
 
 var eclipse_node: MeshInstance3D = null
 func _eclipse(on: bool) -> void:
@@ -1177,6 +1281,8 @@ func _update_preview() -> void:
 	if c.a != "":
 		var A: Dictionary = G.AB[c.a]
 		t += "[color=#%s][b]%s[/b][/color] — %s\n" % ["7fc0ff" if A.k == "fld" else "d8b6ff", A.n, A.d]
+	if from_hand and state == "pick":
+		t += _prediction(id)
 	if from_hand:
 		var bonus: Array = []
 		for rid in R.players[0].relics:
@@ -1210,6 +1316,63 @@ func _update_preview() -> void:
 	pv_text.text = t
 	preview.visible = true
 
+## What would happen if you played this card now, against the cards already on the table.
+func _prediction(id: String) -> String:
+	var hyp = plays.duplicate()
+	hyp[0] = id
+	var unknown: Array = []
+	for j in range(1, hyp.size()):
+		if hyp[j] == null:
+			unknown.append(j)
+	var c: Dictionary = G.by_id[id]
+	var t = ""
+	if unknown.is_empty():
+		var ev = R.evaluate(hyp)
+		var hunt: Dictionary = ev.steps.filter(func(st): return st.k == "hunt")[0]
+		var why = ""
+		for pr in hunt.pairs:
+			if pr.b == 0:
+				why = "%s de %s caça sua carta." % [_sp(G.by_id[hyp[pr.a]].s), _who(pr.a)]
+		if why == "":
+			var caught: Array = []
+			for pr in hunt.pairs:
+				if pr.a == 0:
+					caught.append(_who(pr.b))
+			if caught.size() > 0:
+				why = "Você caça %s." % ", ".join(caught)
+			var nums: Array = []
+			for r in ev.rows:
+				if not r.out:
+					nums.append("%s %d" % [_who(r.p), r.f])
+			why += (" " if why != "" else "") + "Número: " + " × ".join(nums)
+		if ev.winner == 0:
+			t += "[font_size=24][color=#5aff7a][b]VOCÊ VENCE[/b][/color][/font_size]\n"
+		elif ev.tie.has(0):
+			t += "[font_size=24][color=#ffd060][b]EMPATE[/b][/color][/font_size]\n"
+		else:
+			t += "[font_size=24][color=#ff6a5a][b]VOCÊ PERDE[/b][/color][/font_size]\n"
+		t += why + "\n"
+	else:
+		for j in range(1, hyp.size()):
+			if hyp[j] != null:
+				var o: Dictionary = G.by_id[hyp[j]]
+				var res = ""
+				if G.dominates(c.s, o.s):
+					res = "[color=#5aff7a]você caça[/color]"
+				elif G.dominates(o.s, c.s):
+					res = "[color=#ff6a5a]te caça[/color]"
+				else:
+					res = "número %d × %d" % [c.f, o.f]
+				t += "Contra %s de %s: %s\n" % [o.n, _who(j), res]
+		var risk: Array = []
+		for j in unknown:
+			for s2 in R.players[j].sp:
+				if G.dominates(s2, c.s):
+					risk.append("%s pode jogar %s" % [R.players[j].name, _sp(s2)])
+		if risk.size() > 0:
+			t += "[color=#ffb060]Cuidado: %s, que caça a sua.[/color]\n" % ", ".join(risk)
+	return t
+
 # ---------------- duel UI ----------------
 func set_msg(t: String) -> void:
 	msg.text = t
@@ -1233,7 +1396,8 @@ func _update_top() -> void:
 		var sp: Array = []
 		for s2 in p.sp:
 			sp.append("[color=#%s]%s[/color]" % [G.SP[s2].c.to_html(false), G.SP[s2].n])
-		l.text = "[color=#%s]%s  %d/%d[/color]\n[font_size=17]%s[/font_size]" % [col, p.name, R.score(p), R.target, " · ".join(sp)]
+		var sc = shown_score[R.players.find(p)] if shown_score.size() == R.players.size() else R.score(p)
+		l.text = "[color=#%s]%s  %d/%d[/color]\n[font_size=17]%s[/font_size]" % [col, p.name, sc, R.target, " · ".join(sp)]
 		top_box.add_child(l)
 
 func _btn(t: String) -> Button:
@@ -1346,26 +1510,26 @@ func _build_ui() -> void:
 	rb.add_theme_font_override("bold_font", f_syne)
 	rb.add_theme_font_size_override("normal_font_size", 21)
 	rb.add_theme_font_size_override("bold_font_size", 21)
-	rb.text = """Todos escolhem 1 carta escondida e revelam juntos. A rodada se resolve em 3 passos:
+	rb.text = """Cada um joga uma carta, [b]um depois do outro, com a carta aberta[/b]. Quem venceu a rodada anterior joga primeiro; quem joga depois vê a mesa e responde.
 [b][color=#d8b6ff]1 · Efeitos[/color][/b]  Relíquias, Vórtice e habilidades mudam os números.
 [b][color=#7dff8a]2 · Caça[/color][/b]  Cada espécie caça outras duas (círculo ao lado). Carta caçada sai da rodada, [b]não importa o número[/b].
 [b][color=#f0c35a]3 · Número[/color][/b]  Entre as que sobraram, o maior número vence.
 
-Quem vence leva [b]todas as cartas da rodada[/b]: cada uma vale 1 ponto. Faça %d pontos.
-Cartas com [b][color=#7fc0ff]ícone quadrado[/color][/b] podem virar [b]Relíquia[/b] quando você as ganha: ficam viradas para cima e funcionam toda rodada (máximo 2). Ícone redondo: funciona só na hora de revelar.
+Quem vence leva [b]todas as cartas da mesa[/b]: cada uma vale 1 ponto. Faça %d pontos.
+[b][color=#7fc0ff]Ícone quadrado[/color][/b]: ao ganhar a carta, ela pode virar [b]Relíquia[/b] e funcionar toda rodada (máximo 2). Ícone redondo: funciona só quando é jogada.
 [b]Empate:[/b] as cartas ficam no Vórtice, dão +1 à mesma espécie e o próximo vencedor leva todas.
 
-[b]Por que não jogar sempre a maior?[/b] Um 9 pode ser caçado por um 2. Veja as espécies e as Relíquias de cada rival, guarde suas cartas fortes para a hora certa e jogue uma fraca quando a rodada estiver perdida.""" % R.target
+[b]Estratégia:[/b] jogar por último é vantagem, você vê tudo. Jogar primeiro é perigoso: escolha uma carta que as espécies do rival não caçam (as espécies de cada um aparecem no placar). Guarde as cartas fortes e jogue as fracas quando a rodada estiver perdida.""" % R.target
 	rv.add_child(rb)
 	var close = _btn("Entendi")
 	close.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func(): rules_panel.visible = false)
 	rv.add_child(close)
-	rules_panel.visible = not G.save.get("seen_rules3", false)
+	rules_panel.visible = not G.save.get("seen_rules4", false)
 	help_btn.pressed.connect(func(): rules_panel.visible = not rules_panel.visible)
 	root.add_child(rules_panel)
 	if rules_panel.visible:
-		G.save.seen_rules3 = true
+		G.save.seen_rules4 = true
 		G.persist()
 	# banner that explains each step of a round
 	banner = _panel(760)
@@ -1407,6 +1571,13 @@ Cartas com [b][color=#7fc0ff]ícone quadrado[/color][/b] podem virar [b]Relíqui
 	bv.add_child(b_hint)
 	banner.visible = false
 	root.add_child(banner)
+	# cards already on the table this round
+	mesa = HBoxContainer.new()
+	mesa.position = Vector2(24, 84)
+	mesa.add_theme_constant_override("separation", 10)
+	mesa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mesa.visible = false
+	root.add_child(mesa)
 	# hunting circle shown during the hunt step
 	show_wheel = HuntWheel.new()
 	show_wheel.font = f_fig

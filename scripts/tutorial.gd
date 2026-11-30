@@ -130,7 +130,8 @@ func anatomy() -> void:
 	await say("O círculo da caça", "Cada espécie caça outras duas. Verde: quem os Humanos caçam. Vermelho: quem caça os Humanos. Um 3 pode vencer um 9!", func(): return d.show_wheel.global_position + d.show_wheel.size * 0.5)
 	d.show_wheel.visible = false
 	d.show_wheel.set_focus("")
-	await say("Como se vence", "Todos jogam uma carta escondida e revelam juntos. Quem vence a rodada leva TODAS as cartas: cada uma vale 1 ponto. Vamos treinar com a Kessa!")
+	await say("Como se joga", "Cada um joga uma carta, um depois do outro, com a carta ABERTA. Quem joga depois vê as cartas da mesa e pode responder: caçar a carta do rival ou jogar um número maior.")
+	await say("Como se vence", "Quem vence a rodada leva TODAS as cartas da mesa: cada carta é 1 ponto. E quem venceu joga primeiro na rodada seguinte, exposto. Vamos treinar com a Kessa!")
 	hide_coach()
 
 ## The rigged opening: you hold these cards, Kessa holds the ones the lessons need.
@@ -161,13 +162,13 @@ func round_start(r: int) -> void:
 	match r:
 		1:
 			forced = "doran"
-			say("Rodada 1: a caça", "A Kessa joga com Vael e Pyrr. Humanos CAÇAM Vael! Jogue o Capitão Doran: toque nele duas vezes.", _fan_point("doran"), false)
+			say("Rodada 1: responda com a caça", "A Kessa jogou primeiro: um Vael de número 9. Humanos CAÇAM Vael, então o 9 dela sai da rodada! Jogue o Capitão Doran: toque nele duas vezes.", _fan_point("doran"), false)
 		2:
 			forced = "sora"
-			say("Rodada 2: a Relíquia", "Sua Muralha protege seus Humanos da caça. Jogue a Diplomata Sora e veja o que acontece.", _fan_point("sora"), false)
+			say("Rodada 2: quem venceu joga primeiro", "Você venceu, então agora joga primeiro e a Kessa vai ver sua carta. Sua Muralha protege seus Humanos da caça. Jogue a Diplomata Sora.", _fan_point("sora"), false)
 		3:
 			forced = ""
-			await say("Agora é com você!", "Viu? A Muralha protegeu a Sora, mas o 6 da Kessa venceu o 4: o número também conta. Aponte as cartas para ver o que fazem e vença a Kessa!")
+			await say("Agora é com você!", "A Muralha protegeu a Sora da caça, mas a Kessa respondeu com um 6 e venceu o 4. Quando você joga por último, as cartas que VENCEM brilham em verde. Aponte uma carta para ver o resultado antes de jogar!")
 			hide_coach()
 			G.save.tutorial_done = true
 			G.persist()

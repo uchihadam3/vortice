@@ -27,7 +27,7 @@ const AB := {
 	"brj": {"k": "fld", "n": "Brejo", "t": "Seus Murk +2", "sp": "mur", "d": "Relíquia: suas cartas Murk ganham +2."},
 	"for": {"k": "fld", "n": "Forja", "t": "Seus Pyrr +2", "sp": "pyr", "d": "Relíquia: suas cartas Pyrr ganham +2."},
 	"lad": {"k": "fld", "n": "Ladrão", "t": "Perdeu? Compra 1", "d": "Relíquia: quando você perde uma rodada, compra 1 carta a mais."},
-	"aur": {"k": "fld", "n": "Vidência", "t": "Vê 1 carta rival", "d": "Relíquia: antes de você escolher, a carta de um rival é mostrada para você."},
+	"aur": {"k": "fld", "n": "Vidência", "t": "Joga por último", "d": "Relíquia: você sempre joga depois de todos, vendo todas as cartas da mesa."},
 }
 
 ## Every card has its own art recipe so no two illustrations look alike.

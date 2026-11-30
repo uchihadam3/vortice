@@ -3,7 +3,7 @@ extends Node
 const Rules := preload("res://scripts/rules.gd")
 var total_rounds = 0
 
-func _pick(R, i: int, mode: String) -> String:
+func _pick(R, i: int, mode: String, known: Dictionary) -> String:
 	var h: Array = R.players[i].hand
 	match mode:
 		"maior":
@@ -15,7 +15,7 @@ func _pick(R, i: int, mode: String) -> String:
 		"aleatorio":
 			return h[randi() % h.size()]
 		_:
-			return R.ai_pick(i)
+			return R.ai_pick(i, known)
 
 func match_once(modes: Array, decks: Array) -> Array:
 	var R = Rules.new()
@@ -26,8 +26,11 @@ func match_once(modes: Array, decks: Array) -> Array:
 	var rounds = 0
 	while R.game_over().is_empty() and rounds < 60:
 		var plays: Array = []
-		for i in modes.size():
-			plays.append(_pick(R, i, modes[i]))
+		plays.resize(modes.size())
+		var known = {}
+		for i in R.turn_order():
+			plays[i] = _pick(R, i, modes[i], known)
+			known[i] = plays[i]
 		var out = R.resolve(plays)
 		if out.winner >= 0:
 			var opts = R.relic_options(out)

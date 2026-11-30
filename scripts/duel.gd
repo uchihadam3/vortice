@@ -187,7 +187,7 @@ func _deal() -> void:
 			var c = make_card(id)
 			add_child(c)
 			seats[i].draw_from(pile_pos(i), c, flat_basis(seat_dirs[i], false))
-		await get_tree().create_timer(0.72).timeout
+		await get_tree().create_timer(0.3).timeout
 	await get_tree().create_timer(0.3).timeout
 	for s in seats:
 		s.speed = 1.0

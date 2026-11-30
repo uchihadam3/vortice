@@ -155,7 +155,8 @@ Seres com ícone quadrado também podem virar Relíquia quando ganhos (seção 2
 | 5 | **Lendas de Auren** | 90 | Campeões do passado (Lendárias), vitórias alternativas | Torneios, eventos |
 | — | **Promos** | ~30 | Prêmios de torneio, cartas de NPCs famosos, versões especiais | Eventos e conquistas |
 
-**Raridades:** Comum (cinza), Incomum (prata), Rara (ouro), Lendária (rosa).
+**Raridades:** Comum (moldura simples), Rara (moldura de prata), Épica (moldura de ouro trabalhada, com brilho),
+Lendária (arte na carta inteira, moldura prismática e brilho animado). Quanto mais rara, mais bonita a carta.
 **Versões:** Normal, **Brilhante** (borda animada, 1 a cada 20 boosters), **Assinada** (autografada por um NPC),
 **Promo**.
 

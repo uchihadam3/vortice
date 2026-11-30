@@ -100,11 +100,20 @@ def ossari(cv, x, y, s=1.0, sp=None):
             cv.form(arm, col, shadow=dark, light=lightc, round_=14 * s, gloss=0.5, cast=0.4)
             cv.form(cv.mask(ell(*P(sgn * 232, 30), 20 * s, 26 * s)), dark, light=col, round_=12 * s, gloss=0.4, cast=0.3)
     # thorax: segmented plates
-    body = [P(-40, 70), P(-110, 96), P(-170, 140), P(-184, 220), P(-180, 420), P(180, 420), P(184, 220), P(170, 140), P(110, 96), P(40, 70)]
-    cv.form(cv.mask(body), col, shadow=dark, light=lightc, round_=70 * s, gloss=0.6, cast=0.0, rim=0.5)
+    # arms: segmented chitin, hanging at the sides
+    for sgn in (-1, 1):
+        up = spline([P(sgn * 150, 120), P(sgn * 200, 150), P(sgn * 214, 260), P(sgn * 196, 300), P(sgn * 150, 280), P(sgn * 140, 170)], closed=True, n=8)
+        cv.form(cv.mask(up), col, shadow=dark, light=lightc, round_=30 * s, gloss=0.6, cast=0.0, rim=0.5)
+        lo = spline([P(sgn * 156, 290), P(sgn * 204, 296), P(sgn * 214, 430), P(sgn * 160, 430)], closed=True, n=8)
+        cv.form(cv.mask(lo), col, shadow=dark, light=lightc, round_=26 * s, gloss=0.6, cast=0.4, cast_off=(0, -6), rim=0.5)
+        cv.form(cv.mask(ell(*P(sgn * 182, 292), 26 * s, 16 * s)), dark, light=col, round_=10 * s, gloss=0.4, cast=0.3)
+    body = spline([P(-40, 70), P(-110, 92), P(-160, 130), P(-158, 230), P(-128, 330), P(-118, 430), P(118, 430), P(128, 330), P(158, 230), P(160, 130), P(110, 92), P(40, 70)], closed=True, n=10)
+    cv.form(cv.mask(body), col, shadow=dark, light=lightc, round_=70 * s, gloss=0.6, cast=0.5, cast_off=(0, 2), rim=0.5)
     for k in range(4):
         yy = 200 + k * 52
         seg = cv.line(spline([P(-150, yy - 10), P(0, yy + 14), P(150, yy - 10)], closed=False, n=10), 3.2 * s)
+        if k == 0:
+            cv.form(cv.mask(spline([P(-70, 110), P(70, 110), P(60, 180), P(0, 196), P(-60, 180)], closed=True, n=8)) * cv.mask(body), lightc, shadow=col, round_=20 * s, gloss=0.8, cast=0.3)
         cv.fill(seg * cv.mask(body), C(dark), 0.8)
         cv.add(cv.line(spline([P(-140, yy - 6), P(0, yy + 18), P(140, yy - 6)], closed=False, n=10), 1.6 * s) * cv.mask(body), C(lightc), 0.35)
     for sgn in (-1, 1):
@@ -227,13 +236,24 @@ def pyrr(cv, x, y, s=1.0, sp=None):
     if sp.get('cape'):
         cp = spline([P(-150, 90), P(-230, 300), P(-240, 440), P(240, 440), P(230, 300), P(150, 90)], closed=True, n=10)
         cv.form(cv.mask(cp), sp['cape'], round_=60 * s, cast=0.0, rim=0.6)
-    body = [P(-40, 66), P(-120, 84), P(-180, 120), P(-200, 200), P(-196, 430), P(196, 430), P(200, 200), P(180, 120), P(120, 84), P(40, 66)]
+    for sgn in (-1, 1):
+        arm = [P(sgn * 150, 140), P(sgn * 214, 170), P(sgn * 232, 300), P(sgn * 220, 440), P(sgn * 150, 440), P(sgn * 140, 260)]
+        am = cv.mask(arm)
+        cv.form(am, col, shadow=dark, light=lightc, round_=36 * s, cast=0.0, rim=0.8, tex=cv.noise(14, 4, seed=sp.get('seed', 5) + 3), tex_k=0.6)
+        cracks(cv, am, lava, hot, n=5, seed=sp.get('seed', 5) + sgn * 3)
+    body = [P(-40, 66), P(-120, 84), P(-170, 130), P(-166, 240), P(-140, 330), P(-130, 440), P(130, 440), P(140, 330), P(166, 240), P(170, 130), P(120, 84), P(40, 66)]
     bm = cv.mask(body)
     tex = cv.noise(14, 4, seed=sp.get('seed', 5))
-    cv.form(bm, col, shadow=dark, light=lightc, round_=60 * s, cast=0.0, rim=0.8, tex=tex, tex_k=0.6)
-    cracks(cv, bm, lava, hot, n=16, seed=sp.get('seed', 5))
+    cv.form(bm, col, shadow=dark, light=lightc, round_=60 * s, cast=0.5, cast_off=(0, 2), rim=0.8, tex=tex, tex_k=0.6)
+    # chest plates: two big slabs split by a glowing seam
     for sgn in (-1, 1):
-        pa = [P(sgn * 100, 84), P(sgn * 170, 78), P(sgn * 220, 130), P(sgn * 212, 200), P(sgn * 150, 186)]
+        sl = [P(sgn * 8, 110), P(sgn * 120, 110), P(sgn * 130, 200), P(sgn * 90, 260), P(sgn * 8, 250)]
+        cv.form(cv.mask(sl), col, shadow=dark, light=lightc, round_=30 * s, cast=0.4, rim=0.8, tex=tex, tex_k=0.6)
+    cv.glow(*P(0, 180), 50 * s, lava, 0.5)
+    cv.fill(cv.line([P(0, 110), P(0, 250)], 5 * s, 2 * s), C(hot))
+    cracks(cv, bm, lava, hot, n=10, seed=sp.get('seed', 5))
+    for sgn in (-1, 1):
+        pa = spline([P(sgn * 100, 84), P(sgn * 176, 70), P(sgn * 236, 130), P(sgn * 230, 206), P(sgn * 150, 196)], closed=True, n=6)
         pm = cv.mask(pa)
         cv.form(pm, col, shadow=dark, light=lightc, round_=26 * s, cast=0.5, rim=0.8, tex=tex, tex_k=0.6)
         cracks(cv, pm, lava, hot, n=4, seed=sp.get('seed', 5) + sgn)

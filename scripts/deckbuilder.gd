@@ -441,7 +441,7 @@ func _preview(id: String) -> void:
 	var c: Dictionary = G.by_id[id]
 	pv_tex.texture = _thumb(id)
 	var t = "[font_size=24][b]%s[/b][/font_size]\n" % c.n
-	var rar = {"C": "Comum", "I": "Incomum", "R": "Rara", "L": "Lendária"}[c.r]
+	var rar = {"C": "Comum", "I": "Rara", "R": "Épica", "L": "Lendária"}[c.r]
 	if c.t == "ser":
 		t += "[color=#7fdcff]◆%d[/color] · Número [b]%d[/b] · [color=#%s]%s[/color] · %s\n" % [c.c, c.f, G.SP[c.s].c.to_html(false), G.SP[c.s].n, rar]
 		var hl = G.hunts_list(c.s).map(func(s): return "[color=#%s]%s[/color]" % [G.SP[s].c.to_html(false), G.SP[s].n])

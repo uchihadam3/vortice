@@ -579,11 +579,7 @@ func _compose(c: Dictionary, art: Image) -> Image:
 		var rc = {"C": Color("#9a92a8"), "I": Color("#d0daf0"), "R": Color("#f0c35a"), "L": Color("#ff8de0")}[c.r]
 		var gp = Vector2(FACE_W - 40, FACE_H - 40)
 		cv.draw_colored_polygon(PackedVector2Array([gp + Vector2(0, -14), gp + Vector2(11, 0), gp + Vector2(0, 14), gp + Vector2(-11, 0)]), rc)
-		# frame (legendary cards get a double gold-pink frame)
-		cv.draw_rect(Rect2(6, 6, FACE_W - 12, FACE_H - 12), col, false, 12)
-		if c.r == "L":
-			cv.draw_rect(Rect2(16, 16, FACE_W - 32, FACE_H - 32), Color("#ff8de0"), false, 3)
-		cv.draw_rect(Rect2(14, 14, FACE_W - 28, FACE_H - 28), Color(0, 0, 0, 0.35), false, 3))
+		_frame(cv, c, col))
 
 	for i in 3:
 		await RenderingServer.frame_post_draw
@@ -591,6 +587,103 @@ func _compose(c: Dictionary, art: Image) -> Image:
 	vp.queue_free()
 	_round_corners(img, 30)
 	return img
+
+## The frame tells the rarity at a glance: Comum plain, Rara silver, Épica ornate gold, Lendária prismatic.
+func _frame(cv: Control, c: Dictionary, col: Color) -> void:
+	var r = Rect2(0, 0, FACE_W, FACE_H)
+	match c.r:
+		"C":
+			cv.draw_rect(r.grow(-6), col, false, 12)
+			cv.draw_rect(r.grow(-14), Color(0, 0, 0, 0.35), false, 3)
+		"I":
+			_metal(cv, 16, [Color("#5a6070"), Color("#f4f8ff"), Color("#9aa4b8"), Color("#e0e8f4"), Color("#4a5060")])
+			cv.draw_rect(r.grow(-19), col, false, 3)
+			for p in [Vector2(22, 22), Vector2(FACE_W - 22, 22), Vector2(22, FACE_H - 22), Vector2(FACE_W - 22, FACE_H - 22)]:
+				_gem(cv, p, 9, Color("#f4f8ff"), Color("#6a7488"))
+		"R":
+			# soft golden glow inside the frame
+			for i in 10:
+				cv.draw_rect(r.grow(-22 - i * 3), Color(1.0, 0.8, 0.35, 0.09 - i * 0.008), false, 3)
+			_metal(cv, 20, [Color("#6a3a08"), Color("#fff0a0"), Color("#d89a28"), Color("#ffe080"), Color("#7a4a0a")])
+			cv.draw_rect(r.grow(-23), col, false, 3)
+			for k in 4:
+				var p = Vector2(32 if k % 2 == 0 else FACE_W - 32, 32 if k < 2 else FACE_H - 32)
+				var sx = 1.0 if k % 2 == 0 else -1.0
+				var sy = 1.0 if k < 2 else -1.0
+				for a in 3:
+					cv.draw_arc(p + Vector2(sx * 14, sy * 14), 18.0 + a * 9.0, 0, TAU, 32, Color(1.0, 0.85, 0.4, 0.55 - a * 0.15), 2.0, true)
+				_gem(cv, p, 14, Color("#fff0a0"), Color("#a86a10"))
+				_gem(cv, p, 6, col.lightened(0.3), col.darkened(0.4))
+			for x in [FACE_W / 2.0]:
+				_gem(cv, Vector2(x, 10), 9, Color("#fff0a0"), Color("#a86a10"))
+				_gem(cv, Vector2(x, FACE_H - 10), 9, Color("#fff0a0"), Color("#a86a10"))
+		"L":
+			# holographic sheen bands across the art and starlight
+			for k in 3:
+				var x0 = -200 + k * 260
+				cv.draw_colored_polygon(PackedVector2Array([Vector2(x0, FACE_H), Vector2(x0 + 70, FACE_H), Vector2(x0 + 70 + FACE_H * 0.6, 0), Vector2(x0 + FACE_H * 0.6, 0)]), Color(1, 1, 1, 0.05))
+			var rng2 = RandomNumberGenerator.new()
+			rng2.seed = hash(c.id)
+			for i in 40:
+				var p2 = Vector2(rng2.randf_range(30, FACE_W - 30), rng2.randf_range(30, FACE_H - 300))
+				var rr = rng2.randf_range(1.5, 4.5)
+				cv.draw_line(p2 - Vector2(rr * 2, 0), p2 + Vector2(rr * 2, 0), Color(1, 1, 1, 0.7), 1.2, true)
+				cv.draw_line(p2 - Vector2(0, rr * 2), p2 + Vector2(0, rr * 2), Color(1, 1, 1, 0.7), 1.2, true)
+				cv.draw_circle(p2, rr * 0.5, Color(1, 1, 1, 0.9))
+			# prismatic frame: the colour runs around the card through the whole rainbow
+			var w = 22
+			var n = 120
+			var per = 2.0 * (FACE_W + FACE_H)
+			for i in n:
+				var t0 = per * i / n
+				var t1 = per * (i + 1) / n
+				var hue = fmod(float(i) / n + 0.08, 1.0)
+				var cc = Color.from_hsv(hue, 0.55, 1.0)
+				_border_seg(cv, t0, t1, w, cc)
+			cv.draw_rect(r.grow(-w), Color(1, 1, 1, 0.9), false, 2)
+			cv.draw_rect(r.grow(-w - 4), Color(1.0, 0.55, 0.9, 0.8), false, 2)
+			for p in [Vector2(30, 30), Vector2(FACE_W - 30, 30), Vector2(30, FACE_H - 30), Vector2(FACE_W - 30, FACE_H - 30)]:
+				_star(cv, p, 22, Color(1, 1, 1))
+				_star(cv, p, 12, Color("#ff8de0"))
+
+func _metal(cv: Control, w: int, ramp: Array) -> void:
+	# a bevelled metal band: colour changes across its width
+	for i in w:
+		var t = float(i) / (w - 1)
+		var k = t * (ramp.size() - 1)
+		var a = int(min(k, ramp.size() - 2))
+		var cc: Color = ramp[a].lerp(ramp[a + 1], k - a)
+		cv.draw_rect(Rect2(i + 0.5, i + 0.5, FACE_W - 2 * i - 1, FACE_H - 2 * i - 1), cc, false, 1.0)
+
+func _gem(cv: Control, p: Vector2, r: float, light: Color, dark: Color) -> void:
+	cv.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)]), dark)
+	cv.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * 0.8), p + Vector2(r * 0.8, 0), p, p + Vector2(-r * 0.8, 0)]), light)
+
+func _star(cv: Control, p: Vector2, r: float, col: Color) -> void:
+	var pts = PackedVector2Array()
+	for k in 8:
+		var a = k * TAU / 8.0 - PI / 2
+		var rr = r if k % 2 == 0 else r * 0.3
+		pts.append(p + Vector2(cos(a), sin(a)) * rr)
+	cv.draw_colored_polygon(pts, col)
+
+## One piece of the border, from perimeter distance t0 to t1 (clockwise from the top-left corner).
+func _border_seg(cv: Control, t0: float, t1: float, w: float, col: Color) -> void:
+	var W = float(FACE_W)
+	var H = float(FACE_H)
+	var segs = [[0.0, W], [W, W + H], [W + H, 2 * W + H], [2 * W + H, 2 * W + 2 * H]]
+	for i in 4:
+		var a = max(t0, segs[i][0])
+		var b = min(t1, segs[i][1])
+		if b <= a:
+			continue
+		var u0 = a - segs[i][0]
+		var u1 = b - segs[i][0]
+		match i:
+			0: cv.draw_rect(Rect2(u0, 0, u1 - u0 + 0.5, w), col)
+			1: cv.draw_rect(Rect2(W - w, u0, w, u1 - u0 + 0.5), col)
+			2: cv.draw_rect(Rect2(W - u1, H - w, u1 - u0 + 0.5, w), col)
+			3: cv.draw_rect(Rect2(0, H - u1, w, u1 - u0 + 0.5), col)
 
 func _round_corners(img: Image, r: int) -> void:
 	img.convert(Image.FORMAT_RGBA8)

@@ -219,6 +219,10 @@ class Canvas:
             img = img * (1 - la) + lc * la
         self.img[y0:y1, x0:x1] = img
 
+    def mform(self, m, trio, **kw):
+        """form() with a (base, shadow, light) colour triple."""
+        self.form(m, trio[0], shadow=trio[1], light=trio[2], **kw)
+
     def strokes(self, m, n, col, length=(6, 18), w=(0.8, 1.6), ang=(-0.6, 0.6), a=0.5):
         """Painterly hatching inside a mask: fabric weave, fur, grass, rock grain."""
         ys, xs = np.nonzero(m > 0.5)

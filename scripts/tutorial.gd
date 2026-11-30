@@ -116,7 +116,7 @@ func anatomy() -> void:
 	d.add_child(big)
 	await say("Bem-vindo ao Vórtice!", "Antes do primeiro duelo, vamos conhecer uma carta. Este é o Capitão Doran.")
 	await say("Número", "O número grande é a força. No fim da rodada, entre as cartas que sobrarem, o maior número vence.", _on_card(80, 90))
-	await say("Custo", "O losango azul é o custo em CRISTAIS. A cada rodada você ganha mais cristais: 2, 3, 4... até 7. Cartas fortes custam caro.", _on_card(66, 196))
+	await say("Custo", "O losango azul é o custo em CRISTAIS. A cada rodada você ganha mais cristais: 2, 3, 4... até 7. Cartas fortes custam caro.", _on_card(66, 214))
 	await say("Espécie", "Este símbolo é a espécie da carta: Humanos. A cor da borda também mostra a espécie.", _on_card(448, 66))
 	await say("Caça", "Embaixo do símbolo estão as duas espécies que ela CAÇA. Carta caçada sai da rodada, não importa o número!", _on_card(448, 146))
 	await say("Relíquia", "Ícone QUADRADO: Guardião. Se você ganhar esta carta, pode virá-la para cima como RELÍQUIA: aí ela protege seus Humanos da caça em todas as rodadas.", _on_card(56, 596))

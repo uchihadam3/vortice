@@ -88,11 +88,10 @@ func start(camera: Camera3D, table: Dictionary, me_seat: int, rivals: Array) -> 
 	f_syne = _font("res://assets/fonts/Syne.ttf", 800)
 	f_fig = _font("res://assets/fonts/Figtree.ttf", 600)
 	back_tex = load("res://assets/cards/back.png")
-	for c in G.CARDS:
-		tex[c.id] = load("res://assets/cards/%s.png" % c.id)
 	ground = table.pos
 	center = table.pos + Vector3(0, 0.82, 0)
-	var players: Array = [{"name": "Você", "me": true, "deck": G.player_deck(), "sp": G.STARTER.deck}]
+	var players: Array = [{"name": "Você", "me": true, "deck": G.player_deck(), "sp": []}]
+	players[0].sp = G.deck_species(players[0].deck)
 	var dirs: Array = [_dir(table.seats[me_seat] - table.pos)]
 	var bodies: Array = []
 	me_body = Alien.new()
@@ -160,7 +159,7 @@ func make_card(id: String) -> Node3D:
 	var front = MeshInstance3D.new()
 	front.name = "front"
 	front.mesh = q
-	front.material_override = _card_mat(tex.get(id, back_tex) if id != "" else back_tex)
+	front.material_override = _card_mat(_tex(id))
 	front.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(front)
 	var back = MeshInstance3D.new()
@@ -170,6 +169,14 @@ func make_card(id: String) -> Node3D:
 	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(back)
 	return n
+
+## Card faces load on demand: only the cards that are really on this table use memory.
+func _tex(id: String) -> Texture2D:
+	if id == "":
+		return back_tex
+	if not tex.has(id):
+		tex[id] = load("res://assets/cards/%s.png" % id)
+	return tex[id]
 
 func _card_mat(t: Texture2D) -> StandardMaterial3D:
 	var m = StandardMaterial3D.new()
@@ -186,7 +193,7 @@ func _card_mat(t: Texture2D) -> StandardMaterial3D:
 
 func set_face(n: Node3D, id: String) -> void:
 	n.set_meta("id", id)
-	(n.get_node("front") as MeshInstance3D).material_override = _card_mat(tex.get(id, back_tex) if id != "" else back_tex)
+	(n.get_node("front") as MeshInstance3D).material_override = _card_mat(_tex(id))
 
 ## A card lying in front of a player: top edge points to the table centre.
 func flat_basis(dir: Vector3, face_up: bool) -> Basis:
@@ -417,7 +424,9 @@ func _mark_playable(reset := false) -> void:
 	for i in fan.size():
 		var m: StandardMaterial3D = (fan[i].get_node("front") as MeshInstance3D).material_override
 		var ok = reset or i >= hand.size() or _why_not(hand[i]) == ""
-		m.albedo_color = Color(1, 1, 1) if ok else Color(0.42, 0.42, 0.48)
+		m.albedo_color = Color(1, 1, 1) if ok else Color(0.34, 0.34, 0.4)
+		m.emission = Color(1, 1, 1)
+		m.emission_energy_multiplier = 0.04 if reset or not ok else 0.3
 
 ## Players lay their Beings one after another, face up; whoever plays later sees everything before them.
 func _advance() -> void:
@@ -687,7 +696,7 @@ func _update_mesa() -> void:
 			var v = VBoxContainer.new()
 			v.add_theme_constant_override("separation", 2)
 			var tr = TextureRect.new()
-			tr.texture = back_tex if plays[p].shadow else tex[plays[p].c]
+			tr.texture = back_tex if plays[p].shadow else _tex(plays[p].c)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.custom_minimum_size = Vector2(104, 146)
@@ -1153,7 +1162,7 @@ func _choose_relic(opts: Array) -> String:
 		v.add_theme_constant_override("separation", 6)
 		b.add_child(v)
 		var tr = TextureRect.new()
-		tr.texture = tex[id]
+		tr.texture = _tex(id)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.custom_minimum_size = Vector2(230, 322)
@@ -1661,7 +1670,7 @@ func _update_preview() -> void:
 		preview.visible = false
 		return
 	var c: Dictionary = G.by_id[id]
-	pv_tex.texture = tex[c.id]
+	pv_tex.texture = _tex(c.id)
 	var ser: bool = c.t == "ser"
 	pv_wheel.visible = ser
 	if ser:

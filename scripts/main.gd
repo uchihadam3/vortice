@@ -115,6 +115,7 @@ func _to_menu() -> void:
 	b.play.text = "Novo jogo"
 	b.cont.text = "Continuar" + (("  ·  %d vitória" if G.save.wins == 1 else "  ·  %d vitórias") % G.save.wins if G.save.wins > 0 else "")
 	b.cont.disabled = not G.save.get("seen_intro", false)
+	b.deck.text = "Baralho"
 	b.opts.text = "Opções"
 	b.quit.text = "Sair"
 	b.foot.text = "WASD e mouse para andar · E para falar · clique nas cartas para jogar\nNo celular: analógico na esquerda, arraste para olhar, toque nas cartas"
@@ -132,6 +133,12 @@ func _on_action(id: String) -> void:
 			_enter_world(true)
 		"cont":
 			_enter_world(false)
+		"deck":
+			var db = preload("res://scripts/deckbuilder.gd").new()
+			add_child(db)
+			G.hud.show_only([])
+			db.closed.connect(func(): G.hud.show_only(["menu"]))
+			db.open()
 		"opts":
 			G.hud.show_only(["menu", "options"])
 		"opts_close":
@@ -366,6 +373,25 @@ func _autotest(delta: float) -> void:
 	if _once("mt", state == "menu"): at.menu_t = at_t
 	var mt = at.get("menu_t", 1e9)
 	if _once("s3", state == "menu" and at_t > mt + 1.5): _shot("03_menu")
+	if OS.get_environment("VORTICE_DECK") != "" and state == "menu":
+		if _once("db0", at_t > mt + 1.6):
+			_on_action("deck")
+		if _once("db1", at_t > mt + 2.6): _shot("20_deck")
+		if _once("db2", at_t > mt + 3.0):
+			var db = get_children().filter(func(n): return n.has_method("_auto_fill"))[0]
+			db._set_sp("vae")
+			db._add("sirena")
+			db._add("sirena")
+		if _once("db3", at_t > mt + 3.8): _shot("21_deck_vael")
+		if _once("db4", at_t > mt + 4.2):
+			var db2 = get_children().filter(func(n): return n.has_method("_auto_fill"))[0]
+			db2.deck.clear()
+			db2._auto_fill()
+		if _once("db5", at_t > mt + 5.0): _shot("22_deck_full")
+		if _once("db6", at_t > mt + 5.4):
+			print("[autotest] deck=", G.save.get("deck", []).size())
+			get_tree().quit()
+		return
 	if _once("w", at_t > mt + 2.0 and state == "menu"): _enter_world(true)
 	if _once("s4", state == "world" and at_t > mt + 4.0): _shot("04_world")
 	if _once("walk", at_t > mt + 4.2 and state == "world"):
@@ -397,6 +423,11 @@ func _autotest(delta: float) -> void:
 			at["pd%d" % duel.rounds] = true
 			if duel.rounds == 2 or duel.rounds == 3:
 				_shot("prep_%d" % duel.rounds)
+				var dbg: Array = []
+				for i in duel.seats[0].fan.size():
+					var fm = duel.seats[0].fan[i].get_node("front").material_override
+					dbg.append("%s/%s:%s" % [duel.seats[0].fan[i].get_meta("id"), duel.R.players[0].hand[i] if i < duel.R.players[0].hand.size() else "-", fm.albedo_color.r])
+				print("[autotest] fan ", dbg, " cr=", duel.R.players[0].crystals)
 			if duel.tut and duel.tut.forced != "":
 				duel.prep_done.emit(duel.R.players[0].hand.find(duel.tut.forced))
 			else:
@@ -421,6 +452,8 @@ func _autotest(delta: float) -> void:
 		if at.has("s10") and at_t - at.s10 > 1.0:
 			print("[autotest] rounds=", duel.rounds, " scores=", range(duel.R.players.size()).map(func(k): return duel.R.total(k)))
 			get_tree().quit()
+	if state == "duel" and duel and OS.get_environment("VORTICE_ROUNDS") != "" and duel.rounds > int(OS.get_environment("VORTICE_ROUNDS")):
+		get_tree().quit()
 	if state == "duel" and duel and int(at_t / 20.0) != int((at_t - delta) / 20.0):
 		print("[autotest] t=%d round=%d state=%s" % [at_t, duel.rounds, duel.state])
 	if at_t > 2400.0:

@@ -130,9 +130,20 @@ func deck_of(species: Array, arq: Array = [], seed := 0) -> Array:
 ## The deck you play with: your saved deck if you built one, else the starter.
 func player_deck() -> Array:
 	var d: Array = save.get("deck", [])
-	if d.size() >= 20 and d.all(func(x): return by_id.has(x)):
+	if d.size() == 30 and d.all(func(x): return by_id.has(x)):
 		return d.duplicate()
 	return deck_of(STARTER.deck, STARTER.arq, 7)
+
+## The species a deck is built on: the (up to two) species with most Beings in it.
+func deck_species(deck: Array) -> Array:
+	var n = {}
+	for id in deck:
+		var c: Dictionary = by_id.get(id, {})
+		if c.get("t", "") == "ser":
+			n[c.s] = n.get(c.s, 0) + 1
+	var sps: Array = n.keys()
+	sps.sort_custom(func(a, b): return n[a] > n[b])
+	return sps.slice(0, 2)
 
 func load_save() -> void:
 	if FileAccess.file_exists(SAVE_PATH):

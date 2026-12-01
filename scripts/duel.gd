@@ -25,10 +25,13 @@ var order: Array = []           # who plays this round, in turn
 var plays: Array = []           # card id per player once played (null = not yet)
 var slots: Array = []           # card node per player once played
 var turn_i = 0
-var prep_nodes: Array = []      # per player: the support card set face down this round (or null)
+var trap_nodes: Array = []      # per player: Táticas set face down, kept until activated
+var sprung: Array = []          # per player: the Tática activated this round (its node) or null
 var local_nodes: Array = []     # per player: their Local in play (or null)
 var sombra = false              # no Being fits your crystals: any card goes face down as a Sombra
-signal prep_done(h: int)        # fan index of the support card you prepared, -1 = pass
+signal prep_done(h: int)        # fan index of the support card you set, -1 = pass
+signal trap_answer(yes: bool)
+var trap_panel: PanelContainer
 var pass_btn: Button
 var crystal_box: VBoxContainer
 var crystal_lbl: Label
@@ -120,6 +123,7 @@ func start(camera: Camera3D, table: Dictionary, me_seat: int, rivals: Array) -> 
 		stack_nodes.append([])
 		relic_nodes.append([])
 		local_nodes.append(null)
+		trap_nodes.append([])
 	R = Rules.new()
 	R.setup(players)
 	if tutorial:
@@ -222,11 +226,11 @@ func pot_pos(k: int) -> Vector3:
 	var r = 0.0 if k == 0 else 0.1
 	return center + Vector3(cos(a) * r, 0.004 + k * 0.002, sin(a) * r)
 
-## Support cards prepared this round lie face down beside the Being slot.
-func prep_pos(i: int) -> Vector3:
+## Táticas wait face down beside the Being slot (k = 0, 1); k = 2 is where support cards land before moving.
+func trap_pos(i: int, k: int) -> Vector3:
 	var d: Vector3 = seat_dirs[i]
 	var perp = Vector3(-d.z, 0, d.x)
-	return center + d * 0.42 + perp * -0.21 + Vector3(0, 0.003, 0)
+	return center + d * (0.42 + k * 0.05) + perp * (-0.21 - k * 0.12) + Vector3(0, 0.003 + k * 0.002, 0)
 
 func local_pos(i: int) -> Vector3:
 	var d: Vector3 = seat_dirs[i]
@@ -294,8 +298,8 @@ func _next_round() -> void:
 	plays.resize(seats.size())
 	slots = []
 	slots.resize(seats.size())
-	prep_nodes = []
-	prep_nodes.resize(seats.size())
+	sprung = []
+	sprung.resize(seats.size())
 	turn_i = 0
 	_update_mesa()
 	_update_top()
@@ -313,85 +317,83 @@ func _next_round() -> void:
 	_crystal_pop()
 	for i in range(1, seats.size()):
 		seats[i].body.react("Spell_Simple_Idle" if randf() < 0.5 else "Idle_Talking", 0.7)
-	await _prepare()
 	_advance()
 
-## Secret preparation: each player may lay one support card face down (Tática, Artefato or Local).
-## Artefatos and Locais turn up once everyone is ready; Táticas stay hidden until the round is revealed.
-func _prepare() -> void:
-	for i in range(1, seats.size()):
-		var sup = "" if tut else R.ai_support(i)
-		if sup == "":
-			continue
-		var s = seats[i]
-		var idx = randi() % max(1, s.fan.size())
-		s.body.react("Interact", 1.0)
-		var node = await s.play_from_fan(idx, prep_pos(i), flat_basis(seat_dirs[i], false))
+## Crystals you still have this round (the Being you played is paid when the round is resolved).
+func _cr_left(i: int) -> int:
+	var cr: int = R.players[i].crystals
+	if plays.size() > i and plays[i] != null and not plays[i].shadow:
+		cr -= G.by_id[plays[i].c].c
+	return cr
+
+## After a player's Being: one support card (Tática face down and kept, Artefato or Local face up).
+func _place_support(i: int, idx: int, id: String) -> void:
+	var c: Dictionary = G.by_id[id]
+	var s = seats[i]
+	var res = R.prepare(i, id)
+	if c.t == "tatica":
+		var k = trap_nodes[i].size()
+		var node = await s.play_from_fan(idx, trap_pos(i, k), flat_basis(seat_dirs[i], false))
+		set_face(node, "")
 		node.set_meta("id", "")
-		node.set_meta("secret", sup)
-		prep_nodes[i] = node
-		var res = R.prepare(i, sup)
-		if res.dropped != "":
-			_relic_down(i, res.dropped)
-		set_msg("%s preparou uma carta virada para baixo." % R.players[i].name)
-		await get_tree().create_timer(0.3).timeout
-	if not (tut and rounds == 1) and _has_support_play():
-		state = "prep"
-		seats[0].sel = -1
-		set_msg("Preparação: baixe uma carta de apoio virada para baixo, ou passe.")
-		pass_btn.visible = true
-		_mark_playable()
-		if tut and rounds == 2:
-			tut.prep_start(rounds)
-		var h: int = await prep_done
-		pass_btn.visible = false
-		play_btn.visible = false
-		_mark_playable(true)
-		if tut:
-			tut.hide_coach()
-		if h >= 0:
-			var id: String = R.players[0].hand[h]
-			state = "anim"
-			var node = await seats[0].play_from_fan(h, prep_pos(0), flat_basis(seat_dirs[0], false))
-			node.set_meta("secret", id)
-			prep_nodes[0] = node
-			var res = R.prepare(0, id)
-			if res.dropped != "":
-				_relic_down(0, res.dropped)
-			_sync_my_fan()
-			_update_crystals()
-	state = "anim"
-	# permanents turn face up for everyone
-	for i in prep_nodes.size():
-		var node = prep_nodes[i]
-		if node == null:
-			continue
-		var id: String = node.get_meta("secret")
-		var c: Dictionary = G.by_id[id]
-		if c.t == "tatica":
-			continue
-		set_face(node, id)
-		await seats[i].flip(node, flat_basis(seat_dirs[0], true))
-		var col: Color = Color("#f0b84a") if c.t == "artefato" else Color("#4ad0a0")
-		_pulse(node, col)
-		VFX.play(self, "magic_circle", node.global_position + Vector3(0, 0.005, 0), 0.34, col, 1.3, true)
-		G.sfx.play("relic", -3.0, 0.0)
-		_callout(c.n.to_upper(), "%s de %s: %s" % [G.TYPES[c.t], _who(i), c.txt], col)
-		prep_nodes[i] = null
-		if c.t == "artefato":
-			relic_nodes[i].append(node)
-			_layout_relics(i)
-		else:
-			if local_nodes[i] != null and is_instance_valid(local_nodes[i]):
-				seats[i].slide(local_nodes[i], local_nodes[i].global_transform, true)
-			local_nodes[i] = node
-			seats[i].slide(node, Transform3D(flat_basis(seat_dirs[0], true), local_pos(i)))
-		await _wait_step(1.6)
+		node.set_meta("secret", id)
+		trap_nodes[i].append(node)
+		G.sfx.play("card_place", -2.0)
+		_callout("TÁTICA BAIXADA", "%s guardou uma armadilha virada para baixo" % _who(i), Color(0.8, 0.6, 1.0))
+		await _wait_step(1.0)
+		return
+	var node2 = await s.play_from_fan(idx, trap_pos(i, 2), flat_basis(seat_dirs[0], true))
+	set_face(node2, id)
+	var col: Color = Color("#f0b84a") if c.t == "artefato" else Color("#4ad0a0")
+	_pulse(node2, col)
+	VFX.play(self, "magic_circle", node2.global_position + Vector3(0, 0.005, 0), 0.34, col, 1.3, true)
+	G.sfx.play("relic", -3.0, 0.0)
+	_callout(c.n.to_upper(), "%s de %s: %s" % [G.TYPES[c.t], _who(i), c.txt], col)
+	if res.dropped != "":
+		_relic_down(i, res.dropped)
+	if c.t == "artefato":
+		relic_nodes[i].append(node2)
+		_layout_relics(i)
+	else:
+		if local_nodes[i] != null and is_instance_valid(local_nodes[i]):
+			seats[i].slide(local_nodes[i], local_nodes[i].global_transform, true)
+		local_nodes[i] = node2
+		seats[i].slide(node2, Transform3D(flat_basis(seat_dirs[0], true), local_pos(i)))
+	await _wait_step(1.4)
 	_update_top()
 
+func _npc_support(i: int, rec: Dictionary) -> void:
+	var sup = R.ai_support(i, 0 if rec.shadow else G.by_id[rec.c].c, rec.c) if not tut else ""
+	if sup == "":
+		return
+	seats[i].body.react("Interact", 1.0)
+	await _place_support(i, randi() % max(1, seats[i].fan.size()), sup)
+
+func _my_support() -> void:
+	if not _has_support_play():
+		return
+	state = "prep"
+	seats[0].sel = -1
+	set_msg("Quer baixar uma carta de apoio? Tática fica virada para baixo até você ativar. Ou toque em Passar.")
+	pass_btn.visible = true
+	_mark_playable()
+	if tut and rounds == 2:
+		tut.prep_start(rounds)
+	var h: int = await prep_done
+	pass_btn.visible = false
+	play_btn.visible = false
+	_mark_playable(true)
+	if tut:
+		tut.hide_coach()
+	state = "anim"
+	if h >= 0:
+		var id: String = seats[0].fan[h].get_meta("id")
+		await _place_support(0, h, id)
+		_update_crystals()
+
 func _has_support_play() -> bool:
-	for id in R.players[0].hand:
-		if _why_not(id, "prep") == "":
+	for c in seats[0].fan:
+		if _why_not(c.get_meta("id"), "prep") == "":
 			return true
 	return false
 
@@ -400,30 +402,28 @@ func _why_not(id: String, st := "") -> String:
 	if st == "":
 		st = state
 	var c: Dictionary = G.by_id[id]
-	var cr: int = R.players[0].crystals
+	var cr: int = _cr_left(0)
 	if st == "prep":
 		if c.t == "ser":
-			return "Agora é a preparação: só Táticas, Artefatos e Locais. Os Seres entram na sua vez."
+			return "Agora só cartas de apoio: Tática, Artefato ou Local. Ou toque em Passar."
 		if c.c > cr:
-			return "%s custa %d cristais; você tem %d." % [c.n, c.c, cr]
-		if R.players[0].hand.size() <= 1:
-			return "Guarde pelo menos uma carta para jogar na sua vez."
+			return "%s custa %d cristais; sobraram %d." % [c.n, c.c, cr]
+		if c.t == "tatica" and R.players[0].traps.size() >= R.MAX_TRAPS:
+			return "Você já tem %d Táticas guardadas na mesa." % R.MAX_TRAPS
 		return ""
 	if sombra:
 		return ""
 	if c.t != "ser":
-		return "Cartas de apoio só entram na preparação, no começo da rodada."
+		return "Primeiro jogue um Ser. Depois dele você pode baixar uma carta de apoio."
 	if c.c > cr:
 		return "%s custa %d cristais; você tem %d." % [c.n, c.c, cr]
 	return ""
 
 ## Cards you cannot use right now look darker in your hand.
 func _mark_playable(reset := false) -> void:
-	var fan: Array = seats[0].fan
-	var hand: Array = R.players[0].hand
-	for i in fan.size():
-		var m: StandardMaterial3D = (fan[i].get_node("front") as MeshInstance3D).material_override
-		var ok = reset or i >= hand.size() or _why_not(hand[i]) == ""
+	for c in seats[0].fan:
+		var m: StandardMaterial3D = (c.get_node("front") as MeshInstance3D).material_override
+		var ok = reset or _why_not(c.get_meta("id")) == ""
 		m.albedo_color = Color(1, 1, 1) if ok else Color(0.34, 0.34, 0.4)
 		m.emission = Color(1, 1, 1)
 		m.emission_energy_multiplier = 0.04 if reset or not ok else 0.12
@@ -472,26 +472,27 @@ func _advance() -> void:
 			var c: Dictionary = G.by_id[rec.c]
 			set_msg("%s jogou %s · %s %d" % [R.players[p].name, c.n, _sp(c.s), c.f + rec.boost])
 		_update_mesa()
+		await _npc_support(p, rec)
 		turn_i += 1
 		await get_tree().create_timer(0.5).timeout
 	await get_tree().create_timer(0.4).timeout
 	await _reveal()
 
-## Autotest helpers: play the first card that is allowed, or pass the preparation.
+## Autotest helpers: play the first card that is allowed, or pass the support step.
 func auto_play() -> void:
-	var hand: Array = R.players[0].hand
-	if tut and tut.forced != "" and hand.has(tut.forced):
-		_confirm(hand.find(tut.forced))
-		return
-	for i in min(hand.size(), seats[0].fan.size()):
-		if _why_not(hand[i]) == "":
+	var fan: Array = seats[0].fan
+	for i in fan.size():
+		var id: String = fan[i].get_meta("id")
+		if tut and tut.forced != "" and id != tut.forced:
+			continue
+		if _why_not(id) == "":
 			_confirm(i)
 			return
 
 func auto_prep() -> void:
-	var hand: Array = R.players[0].hand
-	for i in min(hand.size(), seats[0].fan.size()):
-		if _why_not(hand[i]) == "" and randf() < 0.6:
+	var fan: Array = seats[0].fan
+	for i in fan.size():
+		if _why_not(fan[i].get_meta("id")) == "" and randf() < 0.7:
 			prep_done.emit(i)
 			return
 	prep_done.emit(-1)
@@ -576,9 +577,9 @@ func _hover_at(p: Vector2) -> void:
 
 func _click_at(p: Vector2) -> void:
 	var h = _card_under(p)
-	if h < 0 or h >= R.players[0].hand.size():
+	if h < 0 or h >= seats[0].fan.size():
 		return
-	var id: String = R.players[0].hand[h]
+	var id: String = seats[0].fan[h].get_meta("id")
 	if tut and tut.forced != "" and id != tut.forced:
 		set_msg("Neste treino, use a carta que a seta mostra.")
 		G.sfx.play_pitch("ui", -6.0, 0.6)
@@ -601,8 +602,8 @@ func _click_at(p: Vector2) -> void:
 	G.sfx.play("ui", -8.0)
 	var c: Dictionary = G.by_id[id]
 	if state == "prep":
-		play_btn.text = "Preparar"
-		set_msg("%s escolhida. Toque de novo nela ou em Preparar." % c.n)
+		play_btn.text = "Baixar carta"
+		set_msg("%s escolhida. Toque de novo nela ou em Baixar carta." % c.n)
 	elif sombra:
 		play_btn.text = "Jogar Sombra"
 		set_msg("%s vai virada para baixo, como Sombra (número 0)." % c.n)
@@ -629,7 +630,7 @@ func _play(i: int) -> void:
 	_mark_playable(true)
 	if tut:
 		tut.hide_coach()
-	var id: String = R.players[0].hand[i]
+	var id: String = seats[0].fan[i].get_meta("id")
 	var rec: Dictionary = R.play_record(0, id, sombra)
 	plays[0] = rec
 	G.sfx.play("card_slide", -2.0)
@@ -638,6 +639,7 @@ func _play(i: int) -> void:
 	await _play_extras(0, rec)
 	_update_mesa()
 	_update_crystals()
+	await _my_support()
 	turn_i += 1
 	_advance()
 
@@ -730,7 +732,7 @@ func _fx_source(st: Dictionary) -> Node3D:
 		var r = _find(relic_nodes[st.p], src)
 		if r:
 			return r
-		var pn = prep_nodes[st.p]
+		var pn = sprung[st.p]
 		if pn != null and is_instance_valid(pn) and pn.get_meta("secret", "") == src:
 			return pn
 	if st.kind == "vortice" and pot_nodes.size() > 0:
@@ -745,7 +747,6 @@ func _fx_source(st: Dictionary) -> Node3D:
 ## hunters strike their prey, numbers float over the cards, and the winner lights up.
 func _reveal() -> void:
 	state = "show"
-	var out: Dictionary = R.resolve(plays, order)
 	var n = slots.size()
 	top_view = true
 	set_msg("")
@@ -761,23 +762,21 @@ func _reveal() -> void:
 		VFX.play(self, "magic_circle", slots[i].global_position + Vector3(0, 0.004, 0), 0.4, col0, 1.6, true, -seat_dirs[i])
 		labels.append(_num_label(i, 0 if plays[i].shadow else G.by_id[plays[i].c].f + plays[i].boost))
 	await _wait_step(1.6)
-	# ---- traps: the hidden Táticas turn over
-	var traps: Array = out.steps.filter(func(st): return st.k == "trap")
-	if traps.size() > 0:
-		_steps(1)
-	for st in traps:
-		var node = prep_nodes[st.p]
-		var tc: Dictionary = G.by_id[st.src]
-		if node != null and is_instance_valid(node):
-			set_face(node, st.src)
-			node.set_meta("secret", st.src)
-			await seats[st.p].flip(node, flat_basis(seat_dirs[0], true))
-			_pulse(node, Color(0.72, 0.45, 1.0))
-			VFX.play(self, "magic_circle", node.global_position + Vector3(0, 0.005, 0), 0.36, Color(0.72, 0.45, 1.0), 1.3, true)
-			_burst(node.global_position, Color(0.72, 0.45, 1.0), 30)
-		G.sfx.play("magic", -1.0)
-		_callout("TÁTICA!", "%s · %s: %s" % [_who(st.p), tc.n, tc.txt], Color(0.8, 0.6, 1.0))
-		await _wait_step(1.8)
+	# ---- traps: whoever has a face-down Tática whose condition came true may spring it now
+	for i in order:
+		var opts: Array = R.trap_options(plays, order, i)
+		if opts.is_empty():
+			continue
+		var pick = ""
+		if i == 0:
+			pick = await _ask_trap(opts)
+		else:
+			pick = R.ai_trap(i, plays, order)
+		if pick == "":
+			continue
+		R.activate(i, pick)
+		await _spring_trap(i, pick)
+	var out: Dictionary = R.resolve(plays, order)
 	# ---- 1 · effects: magic flies from its source to the card it changes
 	var fx: Array = out.steps.filter(func(st): return st.k == "fx")
 	if fx.size() > 0:
@@ -939,13 +938,15 @@ func _reveal() -> void:
 	top_view = false
 	state = "anim"
 	_look_at_player(-1)
-	# spent Táticas vanish
-	for i in prep_nodes.size():
-		var pn = prep_nodes[i]
+	# spent Táticas vanish; the ones still waiting slide into place
+	for i in sprung.size():
+		var pn = sprung[i]
 		if pn != null and is_instance_valid(pn):
 			_burst(pn.global_position, Color(0.72, 0.45, 1.0), 14)
 			seats[i].slide(pn, pn.global_transform, true)
-		prep_nodes[i] = null
+		sprung[i] = null
+		for k in trap_nodes[i].size():
+			seats[i].slide(trap_nodes[i][k], Transform3D(flat_basis(seat_dirs[i], false), trap_pos(i, k)))
 	# Eco cards fly back to their owner's hand; Renascer cards sink into their deck
 	for i in out.returned:
 		_tag(slots[i].global_position, "ECO", Color(0.6, 0.9, 1.0))
@@ -1043,6 +1044,71 @@ func _reveal() -> void:
 		_finish(over)
 	else:
 		_next_round()
+
+## A face-down Tática springs: it flips with a violet flash and its effect is announced.
+func _spring_trap(i: int, id: String) -> void:
+	var node = null
+	for nd in trap_nodes[i]:
+		if nd.get_meta("secret", "") == id:
+			node = nd
+			break
+	var tc: Dictionary = G.by_id[id]
+	if node != null:
+		trap_nodes[i].erase(node)
+		sprung[i] = node
+		set_face(node, id)
+		node.set_meta("secret", id)
+		await seats[i].flip(node, flat_basis(seat_dirs[0], true))
+		_pulse(node, Color(0.72, 0.45, 1.0))
+		VFX.play(self, "magic_circle", node.global_position + Vector3(0, 0.005, 0), 0.4, Color(0.72, 0.45, 1.0), 1.3, true)
+		_burst(node.global_position, Color(0.72, 0.45, 1.0), 40)
+		shake = 0.006
+	G.sfx.play("eclipse", -4.0)
+	G.sfx.play("magic", -1.0)
+	_callout("ARMADILHA!", "%s ativou %s: %s" % [_who(i), tc.n, tc.txt], Color(0.82, 0.6, 1.0))
+	await _wait_step(2.0)
+
+## Your Tática's condition came true: show it and ask whether to spring it now or keep it for later.
+func _ask_trap(opts: Array) -> String:
+	var box: HBoxContainer = trap_panel.get_meta("box")
+	for ch in box.get_children():
+		ch.queue_free()
+	var chosen = [""]
+	for id in opts:
+		var v = VBoxContainer.new()
+		v.add_theme_constant_override("separation", 8)
+		var tr = TextureRect.new()
+		tr.texture = _tex(id)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.custom_minimum_size = Vector2(220, 308)
+		v.add_child(tr)
+		var b = _btn("Ativar")
+		b.pressed.connect(func():
+			chosen[0] = id
+			trap_answer.emit(true))
+		v.add_child(b)
+		box.add_child(v)
+	var keep = _btn("Guardar")
+	keep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	keep.pressed.connect(func(): trap_answer.emit(false))
+	box.add_child(keep)
+	trap_panel.visible = true
+	G.sfx.play("your_turn", -4.0, 0.0)
+	var prev = state
+	state = "relic"
+	if tut:
+		tut.trap_prompt(rounds)
+	if Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--autotest")):
+		get_tree().create_timer(1.6).timeout.connect(func():
+			chosen[0] = opts[0]
+			trap_answer.emit(true))
+	var yes: bool = await trap_answer
+	trap_panel.visible = false
+	state = prev
+	if tut:
+		tut.hide_coach()
+	return chosen[0] if yes else ""
 
 func _relic_text(id: String) -> String:
 	var bits: Array = []
@@ -1664,8 +1730,8 @@ func _update_preview() -> void:
 	var id = ""
 	var from_hand = false
 	var live = state in ["pick", "prep"]
-	if live and i >= 0 and i < R.players[0].hand.size():
-		id = R.players[0].hand[i]
+	if live and i >= 0 and i < s0.fan.size():
+		id = s0.fan[i].get_meta("id")
 		from_hand = true
 	elif live and table_hover and is_instance_valid(table_hover):
 		id = table_hover.get_meta("id")
@@ -1931,9 +1997,8 @@ func _build_ui() -> void:
 	rb.add_theme_font_size_override("normal_font_size", 21)
 	rb.add_theme_font_size_override("bold_font_size", 21)
 	rb.text = """[b][color=#7fdcff]Cristais[/color][/b]  A cada rodada você ganha mais cristais (2 na primeira, depois 3, 4... até 7). Toda carta tem custo (o losango azul).
-[b][color=#d8b6ff]Preparação[/color][/b]  No começo da rodada, todos podem baixar [b]uma carta de apoio virada para baixo[/b], em segredo: Tática (surpresa de uma rodada), Artefato (fica como Relíquia) ou Local (muda a regra da mesa).
-[b][color=#f0c35a]Seres[/color][/b]  Depois, cada um joga [b]um Ser aberto[/b], um depois do outro, pagando com os cristais que sobraram. Quem venceu a rodada anterior joga primeiro. Sem cristais para nenhum Ser? Jogue qualquer carta virada: uma Sombra, número 0.
-[b]A rodada se resolve:[/b] Táticas viram → [color=#d8b6ff]efeitos[/color] mudam os números → [color=#7dff8a]caça[/color] (cada espécie caça outras duas, a caçada sai) → [color=#f0c35a]o maior número vence[/color].
+[b][color=#f0c35a]Sua vez[/color][/b]  Jogue [b]um Ser aberto[/b]. Depois, se sobrarem cristais, baixe [b]uma carta de apoio[/b]: Artefato (vira Relíquia), Local (muda a regra da mesa) ou [b][color=#d8b6ff]Tática[/color][/b], que fica [b]virada para baixo como armadilha[/b] (até 2) até você ativar. Quem venceu a rodada anterior joga primeiro. Sem cristais para nenhum Ser? Jogue qualquer carta virada: uma Sombra, número 0.
+[b]A rodada se resolve:[/b] as cartas aparecem → quem tem Tática com a condição cumprida pode [b]ativar[/b] → [color=#d8b6ff]efeitos[/color] mudam os números → [color=#7dff8a]caça[/color] (cada espécie caça outras duas, a caçada sai) → [color=#f0c35a]o maior número vence[/color].
 
 Quem vence leva [b]todas as cartas da mesa[/b]: cada uma vale 1 ponto. Faça %d pontos.
 [b][color=#7fc0ff]Ícone quadrado[/color][/b]: ao ganhar a carta, ela pode virar [b]Relíquia[/b] e funcionar toda rodada (máximo 3). Ícone redondo: funciona quando é jogada.
@@ -1943,11 +2008,11 @@ Quem vence leva [b]todas as cartas da mesa[/b]: cada uma vale 1 ponto. Faça %d 
 	close.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func(): rules_panel.visible = false)
 	rv.add_child(close)
-	rules_panel.visible = not G.save.get("seen_rules5", false)
+	rules_panel.visible = not G.save.get("seen_rules6", false)
 	help_btn.pressed.connect(func(): rules_panel.visible = not rules_panel.visible)
 	root.add_child(rules_panel)
 	if rules_panel.visible:
-		G.save.seen_rules5 = true
+		G.save.seen_rules6 = true
 		G.persist()
 	# banner that explains each step of a round
 	banner = _panel(760)
@@ -2102,9 +2167,37 @@ Quem vence leva [b]todas as cartas da mesa[/b]: cada uma vale 1 ponto. Faça %d 
 	rpb.add_theme_constant_override("separation", 22)
 	rpv.add_child(rpb)
 	relic_panel.set_meta("box", rpb)
+	trap_panel = _panel(820)
+	var tpv = VBoxContainer.new()
+	tpv.add_theme_constant_override("separation", 12)
+	trap_panel.add_child(tpv)
+	var tpt = Label.new()
+	tpt.text = "Ativar sua armadilha?"
+	tpt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tpt.add_theme_font_override("font", f_syne)
+	tpt.add_theme_font_size_override("font_size", 38)
+	tpt.add_theme_color_override("font_color", Color(0.82, 0.62, 1.0))
+	tpv.add_child(tpt)
+	var tps = Label.new()
+	tps.text = "A condição da sua Tática aconteceu. Ative agora ou guarde para outra rodada."
+	tps.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tps.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tps.custom_minimum_size = Vector2(760, 0)
+	tps.add_theme_font_override("font", f_fig)
+	tps.add_theme_font_size_override("font_size", 21)
+	tpv.add_child(tps)
+	var tpb = HBoxContainer.new()
+	tpb.alignment = BoxContainer.ALIGNMENT_CENTER
+	tpb.add_theme_constant_override("separation", 22)
+	tpv.add_child(tpb)
+	trap_panel.set_meta("box", tpb)
+	trap_panel.anchor_top = 0.62
+	trap_panel.anchor_bottom = 0.62
+	trap_panel.visible = false
 	relic_panel.set_meta("sub", rps)
 	relic_panel.visible = false
 	root.add_child(relic_panel)
+	root.add_child(trap_panel)
 	result_panel = _panel(520)
 	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)

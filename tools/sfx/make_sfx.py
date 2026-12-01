@@ -108,6 +108,38 @@ def drum(d=0.35, gain=0.8, f0=140, f1=50):
 def chord(notes, d, gain=0.25, **k):
     return mix([(0, brass(NOTE(n), d, gain, **k)) for n in notes])
 
+def pluck(f, d, gain=0.4, bright=0.5, decay=0.996):
+    """Karplus-Strong plucked string: sounds like a real harp or guitar string."""
+    n = int(SR * d)
+    p = max(2, int(SR / f))
+    rng2 = np.random.default_rng(int(f * 10))
+    buf = rng2.uniform(-1, 1, p)
+    # soften the excitation for a warmer, harp-like attack
+    for _ in range(int((1 - bright) * 4)):
+        buf = 0.5 * (buf + np.roll(buf, 1))
+    out = np.zeros(n)
+    for i in range(n):
+        v = buf[i % p]
+        out[i] = v
+        buf[i % p] = decay * 0.5 * (v + buf[(i + 1) % p])
+    env_ = np.minimum(1, np.arange(n) / (SR * 0.002))
+    return out * env_ * gain
+
+def marimba(f, d, gain=0.4):
+    x = t(d)
+    w = np.sin(2 * np.pi * f * x) + 0.35 * np.sin(2 * np.pi * f * 4.0 * x) * np.exp(-x * 18) + 0.12 * np.sin(2 * np.pi * f * 9.9 * x) * np.exp(-x * 40)
+    return w * np.exp(-x * 5.5) * np.minimum(1, x / 0.003) * gain
+
+def spad(notes, d, gain=0.12, a=0.25):
+    x = t(d)
+    w = 0
+    for n in notes:
+        f = NOTE(n)
+        for det in (-0.004, 0.0, 0.004):
+            w = w + np.sin(2 * np.pi * f * (1 + det) * x) + 0.3 * np.sin(4 * np.pi * f * (1 + det) * x)
+    env_ = np.minimum(1, x / a) * np.minimum(1, (d - x) / 0.6)
+    return w / (len(notes) * 3) * env_ * gain
+
 def build():
     # cards
     save('card_slide', mix([(0, noise(0.22, 900, 4500, 0.5, 0.03, 9, sweep=(1600, 7000)))]), 0.6, size=0.2, wet=0.1)
@@ -134,19 +166,26 @@ def build():
     save('relic', mix([(i * 0.09, bell(NOTE(n), 1.3, 0.3, 1.0, 1.4, 2.5)) for i, n in enumerate((72, 76, 79, 84))] + [(0, tone(NOTE(48), NOTE(48), 1.4, 0.2, 'tri', 0.2, 2))]), 0.7, size=1.0, wet=0.35)
     # points and results
     save('coin', mix([(0, bell(NOTE(88), 0.5, 0.45, 2.0, 1.4, 7)), (0.05, bell(NOTE(93), 0.6, 0.4, 2.0, 1.2, 6)), (0, noise(0.02, 5000, 12000, 0.25, 0.001, 150))]), 0.6, size=0.4, wet=0.2)
-    # round won: a short bright "ta-da" (brass G-C, full major chord) with a drum and sparkles
-    save('win', mix([(0, drum(0.3, 0.7)), (0, brass(NOTE(67), 0.14, 0.32, bright=1.2)), (0.16, chord((60, 64, 67, 72), 0.75, 0.16, vib=0.004, bright=1.2)), (0.16, drum(0.4, 0.9, 120, 45))]
-                    + [(0.2 + i * 0.05, bell(NOTE(91 + i * 2), 0.5, 0.08, 2.5, 1, 6)) for i in range(5)]), 0.85, size=0.7, wet=0.25)
-    # round lost: a soft, low, falling "wah-wah"
-    save('lose', mix([(0, brass(NOTE(55), 0.32, 0.3, vib=0.012, bright=0.45, rel=0.1)), (0.34, brass(NOTE(54), 0.32, 0.3, vib=0.012, bright=0.4, rel=0.1)), (0.68, brass(NOTE(53), 0.7, 0.32, vib=0.02, bright=0.35, rel=0.35))]), 0.55, size=0.6, wet=0.2)
-    # tie: two equal neutral notes
-    save('tie', mix([(0, bell(NOTE(74), 0.5, 0.35, 1.0, 1.2, 6)), (0.18, bell(NOTE(74), 0.6, 0.35, 1.0, 1.2, 5))]), 0.5, size=0.5, wet=0.25)
-    # match won: a proper fanfare
-    seq = [(0.0, 67, 0.16), (0.18, 67, 0.16), (0.36, 67, 0.16), (0.54, 72, 0.9)]
-    parts = [(st, brass(NOTE(n), d, 0.3, bright=1.25, vib=0.004)) for st, n, d in seq]
-    parts += [(0.54, chord((48, 55, 60, 64), 1.4, 0.14, vib=0.004, bright=1.1)), (0.54, drum(0.6, 1.0, 110, 40)), (0.0, drum(0.25, 0.5)), (0.36, drum(0.25, 0.5))]
-    parts += [(0.6 + i * 0.06, bell(NOTE(84 + [0, 4, 7, 12, 16, 19][i]), 0.9, 0.12, 2.5, 1, 4)) for i in range(6)]
-    save('victory', mix(parts), 0.9, size=1.2, wet=0.3)
+    # round won: a quick, happy rising harp arpeggio with marimba, ending on a bright bell
+    arp = (72, 76, 79, 84)
+    parts = [(i * 0.075, pluck(NOTE(n), 1.6, 0.42, 0.6)) for i, n in enumerate(arp)]
+    parts += [(i * 0.075, marimba(NOTE(n), 0.9, 0.22)) for i, n in enumerate(arp)]
+    parts += [(0.3, bell(NOTE(91), 1.6, 0.18, 2.0, 1.2, 2.5)), (0.3, spad((60, 64, 67), 1.4, 0.10, 0.08))]
+    save('win', mix(parts), 0.8, size=0.8, wet=0.3)
+    # round lost: two soft notes falling, calm (you lost the round, not the game)
+    parts = [(0, marimba(NOTE(67), 0.8, 0.3)), (0, pluck(NOTE(67), 1.2, 0.25, 0.3)),
+             (0.22, marimba(NOTE(62), 1.2, 0.3)), (0.22, pluck(NOTE(55), 1.6, 0.25, 0.3)), (0.22, spad((50, 53, 57), 1.4, 0.07, 0.1))]
+    save('lose', mix(parts), 0.5, size=0.8, wet=0.3)
+    # tie: the same note twice, open and undecided
+    save('tie', mix([(0, pluck(NOTE(71), 1.0, 0.35, 0.5)), (0.2, pluck(NOTE(71), 1.2, 0.35, 0.5)), (0.2, marimba(NOTE(74), 0.8, 0.15))]), 0.55, size=0.7, wet=0.3)
+    # match won: harp glissando up, a little marimba melody and a full major chord under shimmering bells
+    parts = [(i * 0.035, pluck(NOTE(n), 1.8, 0.28, 0.6)) for i, n in enumerate((60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84))]
+    mel = ((0.6, 79), (0.8, 84), (1.0, 88), (1.25, 91))
+    parts += [(st, marimba(NOTE(n), 1.2, 0.3)) for st, n in mel]
+    parts += [(st, pluck(NOTE(n - 12), 1.6, 0.25, 0.5)) for st, n in mel]
+    parts += [(1.25, spad((48, 55, 60, 64, 67), 2.6, 0.16, 0.15))]
+    parts += [(1.3 + i * 0.06, bell(NOTE(84 + [0, 4, 7, 12, 16, 19][i]), 1.6, 0.1, 2.5, 1, 3)) for i in range(6)]
+    save('victory', mix(parts), 0.85, size=1.2, wet=0.32)
     # ---- intro: studio logo (warm swell and a soft chime), cinematic rise, and the title hit
     pad = [(0, tone(NOTE(n), NOTE(n), 4.5, 0.12, 'tri', 1.6, 0.6)) for n in (48, 55, 60, 64, 67)]
     chime = [(1.9 + i * 0.11, bell(NOTE(n), 2.6, 0.16, 1.0, 1.3, 1.6)) for i, n in enumerate((79, 84, 88, 91))]

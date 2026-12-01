@@ -15,9 +15,9 @@ Lista viva: o primeiro item não marcado é o próximo a fazer. Cada item termin
 - [x] Baralhos iniciais por arquétipo (escolha no começo do jogo).
 
 ## Pedido do dono (prioridade)
-- [ ] Táticas como armadilhas: jogar o Ser primeiro e depois baixar a Tática; ela fica virada até o dono ativar
+- [x] Táticas como armadilhas: jogar o Ser primeiro e depois baixar a Tática; ela fica virada até o dono ativar
   quando a condição dela acontecer (pergunta "Ativar?"); até 2 guardadas; rivais também.
-- [ ] Sons de vencer e perder bons de verdade (gravados CC0 ou refeitos).
+- [x] Sons de vencer e perder bons de verdade (gravados CC0 ou refeitos).
 
 ## Etapa A · acabamento do jogo de cartas
 - [ ] IA por arquétipo: cada NPC joga do jeito do seu baralho (agressivo, controle, veneno...).

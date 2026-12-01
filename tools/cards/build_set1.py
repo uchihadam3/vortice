@@ -140,25 +140,37 @@ S['nhu'] = [
     ('abissal', 'Abissal', 'C', 5, 9, [], 'silencio', 'criatura gigante do vazio'),
 ]
 
+# Táticas are traps: set face down after your Being, they stay until you choose to activate them,
+# which you can do only when their condition ("quando") happens on the table.
+QUANDO = {
+    'cacada': 'Se sua carta for caçada',
+    'perdendo': 'Se sua carta estiver perdendo',
+    'vencendo': 'Se sua carta estiver vencendo',
+    'empate': 'Se você empatar',
+    'reliquia': 'Se um rival tiver Relíquia',
+    'ultimo': 'Se você jogou por último',
+    'palavras': 'Se um rival tiver habilidade',
+    'oposta': 'Se a espécie oposta estiver na mesa',
+}
 TATICAS = [
-    ('t_rede', 'Rede de Trégua', 'C', 1, ['tregua'], 'Ninguém caça nesta rodada.'),
-    ('t_refugio', 'Refúgio', 'C', 2, ['protege'], 'Se sua carta for caçada, ela fica.'),
-    ('t_reforco', 'Reforço', 'C', 2, ['forca:3'], 'Sua carta ganha +3.'),
-    ('t_cilada', 'Cilada', 'C', 2, ['veneno:4'], 'O maior rival perde 4.'),
-    ('t_retirada', 'Retirada', 'C', 1, ['eco'], 'Se perder, sua carta volta pra mão.'),
-    ('t_contra', 'Contra-ataque', 'I', 2, ['contracaca'], 'Se sua carta for caçada, a caçadora também sai.'),
-    ('t_eclipse', 'Noite Súbita', 'I', 2, ['eclipse'], 'Eclipse nesta rodada.'),
-    ('t_furto', 'Bolso Furado', 'C', 1, ['saque:2'], 'Se vencer, compre 2.'),
-    ('t_tempestade', 'Tempestade de Cristal', 'R', 3, ['anula_reliquias'], 'Nesta rodada as Relíquias não funcionam.'),
-    ('t_espelho', 'Truque de Espelho', 'I', 3, ['espelho'], 'Sua carta copia o maior número.'),
-    ('t_emboscada', 'Emboscada', 'C', 1, ['emboscada:4'], 'Se você jogar por último, +4.'),
-    ('t_barreira', 'Barreira', 'I', 2, ['furtiva'], 'Sua carta não pode ser caçada.'),
-    ('t_nevoa', 'Névoa Tóxica', 'I', 2, ['aura:2'], 'Todos os rivais perdem 2.'),
-    ('t_dobro', 'Aposta Dobrada', 'R', 3, ['ponto_extra'], 'Se vencer, ganhe 1 ponto extra.'),
-    ('t_maldicao', 'Maldição do Silêncio', 'R', 3, ['silencio'], 'Anula as palavras-chave dos rivais.'),
-    ('t_empate', 'Mão do Vórtice', 'C', 1, ['escudo'], 'Se empatar, você vence.'),
-    ('t_sabotagem', 'Sabotagem', 'I', 2, ['derrubar'], 'Vire 1 Relíquia rival pra baixo agora.'),
-    ('t_presa', 'Instinto de Presa', 'I', 2, ['predador'], 'Sua carta também caça a espécie oposta.'),
+    ('t_rede', 'Rede de Trégua', 'C', 1, ['tregua'], 'cacada', 'ninguém caça nesta rodada.'),
+    ('t_refugio', 'Refúgio', 'C', 2, ['protege'], 'cacada', 'ela fica na rodada.'),
+    ('t_reforco', 'Reforço', 'C', 2, ['forca:3'], 'perdendo', 'ela ganha +3.'),
+    ('t_cilada', 'Cilada', 'C', 2, ['veneno:4'], 'perdendo', 'o maior rival perde 4.'),
+    ('t_retirada', 'Retirada', 'C', 1, ['eco'], 'perdendo', 'se perder, volta pra sua mão.'),
+    ('t_contra', 'Contra-ataque', 'I', 2, ['contracaca'], 'cacada', 'a caçadora sai junto.'),
+    ('t_eclipse', 'Noite Súbita', 'I', 2, ['eclipse'], 'perdendo', 'o menor número vence.'),
+    ('t_furto', 'Bolso Furado', 'C', 1, ['saque:2'], 'vencendo', 'compre 2 cartas.'),
+    ('t_tempestade', 'Tempestade de Cristal', 'R', 3, ['anula_reliquias'], 'reliquia', 'Relíquias não funcionam nesta rodada.'),
+    ('t_espelho', 'Truque de Espelho', 'I', 3, ['espelho'], 'perdendo', 'ela copia o maior número.'),
+    ('t_emboscada', 'Emboscada', 'C', 1, ['emboscada:4'], 'ultimo', 'sua carta ganha +4.'),
+    ('t_barreira', 'Barreira', 'I', 2, ['furtiva'], 'cacada', 'ela não pode ser caçada.'),
+    ('t_nevoa', 'Névoa Tóxica', 'I', 2, ['aura:2'], 'perdendo', 'todos os rivais perdem 2.'),
+    ('t_dobro', 'Aposta Dobrada', 'R', 3, ['ponto_extra'], 'vencendo', 'ganhe 1 ponto extra.'),
+    ('t_maldicao', 'Maldição do Silêncio', 'R', 3, ['silencio'], 'palavras', 'anula as habilidades dos rivais.'),
+    ('t_empate', 'Mão do Vórtice', 'C', 1, ['escudo'], 'empate', 'você vence o empate.'),
+    ('t_sabotagem', 'Sabotagem', 'I', 2, ['derrubar'], 'reliquia', 'se vencer, vira 1 Relíquia rival pra baixo.'),
+    ('t_presa', 'Instinto de Presa', 'I', 2, ['predador'], 'oposta', 'sua carta caça a espécie oposta.'),
 ]
 ARTEFATOS = [
     ('a_muralha', 'Muralha de Porto Âmbar', 'R', 3, ['guardiao:hum'], 'Seus Humanos não podem ser caçados.'),
@@ -182,8 +194,9 @@ def main(out):
     for sp, lst in S.items():
         for (cid, n, r, c, f, kw, arch, vis) in lst:
             cards.append({'id': cid, 't': 'ser', 's': sp, 'n': n, 'r': r, 'c': c, 'f': f, 'kw': kw, 'arq': arch, 'arte': vis, 'col': 1})
-    for (cid, n, r, c, kw, txt) in TATICAS:
-        cards.append({'id': cid, 't': 'tatica', 's': '', 'n': n, 'r': r, 'c': c, 'f': 0, 'kw': kw, 'txt': txt, 'col': 1})
+    for (cid, n, r, c, kw, q, txt) in TATICAS:
+        cards.append({'id': cid, 't': 'tatica', 's': '', 'n': n, 'r': r, 'c': c, 'f': 0, 'kw': kw, 'quando': q,
+                      'txt': QUANDO[q] + ': ' + txt, 'col': 1})
     for (cid, n, r, c, kw, txt) in ARTEFATOS:
         cards.append({'id': cid, 't': 'artefato', 's': '', 'n': n, 'r': r, 'c': c, 'f': 0, 'kw': kw, 'txt': txt, 'col': 1})
     for (cid, n, r, c, kw, txt) in LOCAIS:

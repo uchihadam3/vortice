@@ -11,7 +11,7 @@ var arrow: Control
 var target = null          # Vector2 on screen, or a Callable returning one
 var big: Node3D = null     # the floating card
 var forced := ""           # card id the player must play this round
-const SCRIPT_NPC := {1: "recruta_vae", 2: "duelista"}
+const SCRIPT_NPC := {1: "recruta_vae", 2: "golem"}
 
 func setup(duel) -> void:
 	d = duel
@@ -129,7 +129,7 @@ func anatomy() -> void:
 	await say("O círculo da caça", "Cada espécie caça outras duas. Verde: quem os Humanos caçam. Vermelho: quem caça os Humanos. Um 3 pode vencer um 9!", func(): return d.show_wheel.global_position + d.show_wheel.size * 0.5)
 	d.show_wheel.visible = false
 	d.show_wheel.set_focus("")
-	await say("Como é uma rodada", "Primeiro a PREPARAÇÃO: cada um pode baixar uma carta de apoio virada para baixo. Depois cada um joga um SER, aberto, um depois do outro: quem joga depois vê a mesa e responde.")
+	await say("Como é uma rodada", "Na sua vez você joga um SER, aberto. Depois dele pode baixar uma carta de apoio. As Táticas ficam viradas para baixo, como armadilhas, até você decidir ativar.")
 	await say("Como se vence", "Quem vence a rodada leva TODAS as cartas da mesa: cada carta é 1 ponto. Faça 15 pontos. Vamos treinar com a Kessa!")
 	hide_coach()
 
@@ -138,7 +138,7 @@ func rig_hands() -> void:
 	var me: Dictionary = d.R.players[0]
 	var kes: Dictionary = d.R.players[1]
 	_give(me, ["doran", "kade", "lina", "t_reforco", "recruta_vae"])
-	_give(kes, ["recruta_vae", "duelista", "sirena", "recruta_pyr", "brasa"])
+	_give(kes, ["recruta_vae", "golem", "sirena", "recruta_pyr", "brasa"])
 
 func _give(p: Dictionary, ids: Array) -> void:
 	p.deck.append_array(p.hand)
@@ -150,11 +150,10 @@ func _give(p: Dictionary, ids: Array) -> void:
 
 func _fan_point(id: String) -> Callable:
 	return func():
-		var hand: Array = d.R.players[0].hand
-		var i = hand.find(id)
-		if i < 0 or i >= d.seats[0].fan.size():
-			return null
-		return d.cam.unproject_position(d.seats[0].fan[i].global_position + Vector3(0, 0.02, 0))
+		for c in d.seats[0].fan:
+			if c.get_meta("id") == id:
+				return d.cam.unproject_position(c.global_position + Vector3(0, 0.02, 0))
+		return null
 
 ## Called at the start of each round while the tutorial is running.
 func round_start(r: int) -> void:
@@ -164,19 +163,24 @@ func round_start(r: int) -> void:
 			say("Rodada 1: cristais e caça", "Nesta rodada você tem 4 cristais (embaixo, à esquerda). A Kessa jogou um Vael de número 5, e Humanos CAÇAM Vael! Jogue o Capitão Doran (custo 4): toque nele duas vezes.", _fan_point("doran"), false)
 		2:
 			forced = "kade"
-			say("Agora o Ser", "Sobraram 3 cristais: jogue o Mercenário Kade (custo 3). Você venceu a rodada passada, então joga primeiro e a Kessa vai responder vendo a sua carta.", _fan_point("kade"), false)
+			say("Você joga primeiro", "Você venceu, então agora abre a rodada. Jogue o Mercenário Kade (custo 3). Depois vem a sua armadilha.", _fan_point("kade"), false)
 		3:
 			forced = ""
-			await say("Agora é com você!", "A Kessa jogou um Pyrr, que caça Humanos, mas a sua Relíquia Guardião protegeu o Kade, e a Tática deu +3. Cada rodada você ganha mais cristais. Se nenhum Ser couber neles, jogue uma SOMBRA: qualquer carta virada, número 0. Faça 15 pontos!")
+			await say("Agora é com você!", "A Relíquia Guardião protegeu o Kade da caça e a armadilha virou o jogo. Guarde Táticas para o momento certo: o rival também pode ter as dele! Faça 15 pontos.")
 			hide_coach()
 			G.save.tutorial_done = true
 			G.persist()
 
-## Round 2 teaches the secret preparation with a Tática.
+## Round 2: after the Being, set a Tática face down.
 func prep_start(r: int) -> void:
 	if r == 2:
 		forced = "t_reforco"
-		say("Preparação", "Antes dos Seres, cada um pode baixar UMA carta de apoio virada para baixo, em segredo. Esta Tática, Reforço, dá +3 à sua carta e só aparece na hora da batalha. Custa 2 dos seus 5 cristais: toque nela duas vezes.", _fan_point("t_reforco"), false)
+		say("Sua armadilha", "Depois do Ser você pode baixar UMA carta de apoio. Esta Tática, Reforço, fica VIRADA PARA BAIXO na mesa: ninguém sabe o que é. Ela só pode ser ativada se sua carta estiver perdendo. Toque nela duas vezes.", _fan_point("t_reforco"), false)
+
+## The trap's condition came true: teach the choice.
+func trap_prompt(r: int) -> void:
+	if r == 2:
+		say("Ativar?", "A Kessa jogou um Golem 8: o Pyrr caçaria o Kade, mas sua Relíquia Guardião protege. Mesmo assim, 8 é maior que 6: sua carta está perdendo! É a hora da armadilha: toque em Ativar.", null, false)
 
 ## After each training round: what happened, in plain words.
 func explain(body: String) -> void:

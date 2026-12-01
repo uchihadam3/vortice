@@ -463,10 +463,14 @@ func _autotest(delta: float) -> void:
 				var dbg: Array = []
 				for i in duel.seats[0].fan.size():
 					var fm = duel.seats[0].fan[i].get_node("front").material_override
-					dbg.append("%s/%s:%s" % [duel.seats[0].fan[i].get_meta("id"), duel.R.players[0].hand[i] if i < duel.R.players[0].hand.size() else "-", fm.albedo_color.r])
+					dbg.append("%s:%s" % [duel.seats[0].fan[i].get_meta("id"), fm.albedo_color.r])
 				print("[autotest] fan ", dbg, " cr=", duel.R.players[0].crystals)
 			if duel.tut and duel.tut.forced != "":
-				duel.prep_done.emit(duel.R.players[0].hand.find(duel.tut.forced))
+				var fi = -1
+				for k2 in duel.seats[0].fan.size():
+					if duel.seats[0].fan[k2].get_meta("id") == duel.tut.forced:
+						fi = k2
+				duel.prep_done.emit(fi)
 			else:
 				duel.auto_prep()
 		if duel.state == "show" and duel.banner.visible and duel.rounds <= 4:

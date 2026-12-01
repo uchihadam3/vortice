@@ -10,6 +10,7 @@ var leader = 1            # who plays first (the last round's winner)
 var rnd = 0
 var crystal_bonus = 0     # tutorial: start with more crystals
 const MAX_RELICS := 3
+const MAX_TRAPS := 2      # Táticas set face down, waiting to be activated
 const MAX_HAND := 7
 
 func setup(list: Array) -> void:
@@ -25,6 +26,7 @@ func setup(list: Array) -> void:
 		p.relics = []
 		p.local = ""
 		p.trap = ""
+		p.traps = []
 		p.crystals = 0
 		for i in 5:
 			draw(p)
@@ -123,7 +125,7 @@ func prepare(p: int, id: String) -> Dictionary:
 	var res = {"p": p, "c": id, "t": c.t, "dropped": ""}
 	match c.t:
 		"tatica":
-			pl.trap = id
+			pl.traps.append(id)
 		"artefato":
 			if pl.relics.size() >= MAX_RELICS:
 				res.dropped = pl.relics.pop_front()
@@ -405,6 +407,73 @@ func resolve(recs: Array, order: Array) -> Dictionary:
 		players[i].trap = ""
 	return out
 
+## ---------------------------------------------------------------- traps (Táticas)
+## Which of player i's face-down Táticas can be activated now: their condition must be true on the table as it
+## stands with every Being revealed and no trap active yet.
+func trap_options(recs: Array, order: Array, i: int) -> Array:
+	var pl: Dictionary = players[i]
+	if pl.traps.is_empty() or recs[i].shadow:
+		return []
+	var saved: Array = players.map(func(p): return p.trap)
+	for p in players:
+		p.trap = ""
+	var ev = evaluate(recs, order)
+	for k in players.size():
+		players[k].trap = saved[k]
+	var out: Array = []
+	for id in pl.traps:
+		if not out.has(id) and _cond(card(id).get("quando", ""), i, ev, recs, order):
+			out.append(id)
+	return out
+
+func _cond(q: String, i: int, ev: Dictionary, recs: Array, order: Array) -> bool:
+	var hunt: Dictionary = ev.steps.filter(func(st): return st.k == "hunt")[0]
+	var my_s: String = ev.rows[i].s
+	match q:
+		"cacada":
+			return hunt.pairs.any(func(pr): return pr.b == i)
+		"perdendo":
+			return ev.winner != i and not ev.tie.has(i)
+		"vencendo":
+			return ev.winner == i
+		"empate":
+			return ev.tie.has(i)
+		"reliquia":
+			return range(players.size()).any(func(j): return j != i and players[j].relics.size() > 0)
+		"ultimo":
+			return order[order.size() - 1] == i
+		"palavras":
+			return ev.rows.any(func(r): return r.p != i and not r.shadow and r.kw.size() > 0)
+		"oposta":
+			return ev.rows.any(func(r): return r.p != i and not r.shadow and r.s == opposite(my_s))
+	return false
+
+func activate(i: int, id: String) -> void:
+	players[i].traps.erase(id)
+	players[i].trap = id
+
+## The AI springs a trap when it turns the round in its favour (or adds to a round it already wins).
+func ai_trap(i: int, recs: Array, order: Array) -> String:
+	var opts = trap_options(recs, order, i)
+	if opts.is_empty():
+		return ""
+	var base = evaluate(recs, order)
+	var base_v = 1.0 if base.winner == i else (0.4 if base.tie.has(i) else 0.0)
+	var best = ""
+	var bv = 0.05
+	for id in opts:
+		players[i].trap = id
+		var ev = evaluate(recs, order)
+		players[i].trap = ""
+		var v = (1.0 if ev.winner == i else (0.4 if ev.tie.has(i) else 0.0)) - base_v
+		var k: Array = kws(card(id))
+		if base.winner == i and (has_kw(k, "saque") or has_kw(k, "ponto_extra") or has_kw(k, "derrubar")):
+			v += 0.3
+		if v > bv:
+			bv = v
+			best = id
+	return best
+
 func _leader_rival(w: int) -> int:
 	var v = -1
 	for j in players.size():
@@ -505,20 +574,16 @@ func ai_pick(i: int, known := {}, skill := 6) -> Dictionary:
 	return best
 
 ## Support for the secret preparation: artefacts early, a trap that fits, or nothing.
-func ai_support(i: int) -> String:
+func ai_support(i: int, spent := 0, played := "") -> String:
 	var p: Dictionary = players[i]
-	if p.hand.size() <= 1:
-		return ""
-	var cheapest_ser = 99
-	for x in p.hand:
-		if card(x).t == "ser":
-			cheapest_ser = min(cheapest_ser, card(x).c)
-	var spare = p.crystals - (cheapest_ser if cheapest_ser < 99 else 0)
+	var spare = p.crystals - spent
 	var best = ""
 	var bv = 0.0
 	for x in p.hand:
 		var c: Dictionary = card(x)
-		if c.t == "ser" or c.c > spare:
+		if c.t == "ser" or c.c > spare or x == played:
+			continue
+		if c.t == "tatica" and p.traps.size() >= MAX_TRAPS:
 			continue
 		var v = 0.0
 		match c.t:

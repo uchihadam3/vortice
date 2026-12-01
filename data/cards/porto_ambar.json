@@ -1814,7 +1814,8 @@
   "kw": [
    "tregua"
   ],
-  "txt": "Ninguém caça nesta rodada.",
+  "quando": "cacada",
+  "txt": "Se sua carta for caçada: ninguém caça nesta rodada.",
   "col": 1
  },
  {
@@ -1828,7 +1829,8 @@
   "kw": [
    "protege"
   ],
-  "txt": "Se sua carta for caçada, ela fica.",
+  "quando": "cacada",
+  "txt": "Se sua carta for caçada: ela fica na rodada.",
   "col": 1
  },
  {
@@ -1842,7 +1844,8 @@
   "kw": [
    "forca:3"
   ],
-  "txt": "Sua carta ganha +3.",
+  "quando": "perdendo",
+  "txt": "Se sua carta estiver perdendo: ela ganha +3.",
   "col": 1
  },
  {
@@ -1856,7 +1859,8 @@
   "kw": [
    "veneno:4"
   ],
-  "txt": "O maior rival perde 4.",
+  "quando": "perdendo",
+  "txt": "Se sua carta estiver perdendo: o maior rival perde 4.",
   "col": 1
  },
  {
@@ -1870,7 +1874,8 @@
   "kw": [
    "eco"
   ],
-  "txt": "Se perder, sua carta volta pra mão.",
+  "quando": "perdendo",
+  "txt": "Se sua carta estiver perdendo: se perder, volta pra sua mão.",
   "col": 1
  },
  {
@@ -1884,7 +1889,8 @@
   "kw": [
    "contracaca"
   ],
-  "txt": "Se sua carta for caçada, a caçadora também sai.",
+  "quando": "cacada",
+  "txt": "Se sua carta for caçada: a caçadora sai junto.",
   "col": 1
  },
  {
@@ -1898,7 +1904,8 @@
   "kw": [
    "eclipse"
   ],
-  "txt": "Eclipse nesta rodada.",
+  "quando": "perdendo",
+  "txt": "Se sua carta estiver perdendo: o menor número vence.",
   "col": 1
  },
  {
@@ -1912,7 +1919,8 @@
   "kw": [
    "saque:2"
   ],
-  "txt": "Se vencer, compre 2.",
+  "quando": "vencendo",
+  "txt": "Se sua carta estiver vencendo: compre 2 cartas.",
   "col": 1
  },
  {
@@ -1926,7 +1934,8 @@
   "kw": [
    "anula_reliquias"
   ],
-  "txt": "Nesta rodada as Relíquias não funcionam.",
+  "quando": "reliquia",
+  "txt": "Se um rival tiver Relíquia: Relíquias não funcionam nesta rodada.",
   "col": 1
  },
  {
@@ -1940,7 +1949,8 @@
   "kw": [
    "espelho"
   ],
-  "txt": "Sua carta copia o maior número.",
+  "quando": "perdendo",
+  "txt": "Se sua carta estiver perdendo: ela copia o maior número.",
   "col": 1
  },
  {
@@ -1954,7 +1964,8 @@
   "kw": [
    "emboscada:4"
   ],
-  "txt": "Se você jogar por último, +4.",
+  "quando": "ultimo",
+  "txt": "Se você jogou por último: sua carta ganha +4.",
   "col": 1
  },
  {
@@ -1968,7 +1979,8 @@
   "kw": [
    "furtiva"
   ],
-  "txt": "Sua carta não pode ser caçada.",
+  "quando": "cacada",
+  "txt": "Se sua carta for caçada: ela não pode ser caçada.",
   "col": 1
  },
  {
@@ -1982,7 +1994,8 @@
   "kw": [
    "aura:2"
   ],
-  "txt": "Todos os rivais perdem 2.",
+  "quando": "perdendo",
+  "txt": "Se sua carta estiver perdendo: todos os rivais perdem 2.",
   "col": 1
  },
  {
@@ -1996,7 +2009,8 @@
   "kw": [
    "ponto_extra"
   ],
-  "txt": "Se vencer, ganhe 1 ponto extra.",
+  "quando": "vencendo",
+  "txt": "Se sua carta estiver vencendo: ganhe 1 ponto extra.",
   "col": 1
  },
  {
@@ -2010,7 +2024,8 @@
   "kw": [
    "silencio"
   ],
-  "txt": "Anula as palavras-chave dos rivais.",
+  "quando": "palavras",
+  "txt": "Se um rival tiver habilidade: anula as habilidades dos rivais.",
   "col": 1
  },
  {
@@ -2024,7 +2039,8 @@
   "kw": [
    "escudo"
   ],
-  "txt": "Se empatar, você vence.",
+  "quando": "empate",
+  "txt": "Se você empatar: você vence o empate.",
   "col": 1
  },
  {
@@ -2038,7 +2054,8 @@
   "kw": [
    "derrubar"
   ],
-  "txt": "Vire 1 Relíquia rival pra baixo agora.",
+  "quando": "reliquia",
+  "txt": "Se um rival tiver Relíquia: se vencer, vira 1 Relíquia rival pra baixo.",
   "col": 1
  },
  {
@@ -2052,7 +2069,8 @@
   "kw": [
    "predador"
   ],
-  "txt": "Sua carta também caça a espécie oposta.",
+  "quando": "oposta",
+  "txt": "Se a espécie oposta estiver na mesa: sua carta caça a espécie oposta.",
   "col": 1
  },
  {

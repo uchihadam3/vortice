@@ -12,11 +12,6 @@ func play_match(defs: Array) -> Array:
 	var rounds = 0
 	while R.game_over().is_empty() and rounds < 60:
 		R.start_round()
-		for i in pl.size():
-			if pl[i].mode == "ia":
-				var sup = R.ai_support(i)
-				if sup != "":
-					R.prepare(i, sup)
 		var order = R.turn_order()
 		var recs: Array = []
 		recs.resize(pl.size())
@@ -38,6 +33,15 @@ func play_match(defs: Array) -> Array:
 					rec = R.ai_pick(i, known)
 			recs[i] = rec
 			known[i] = rec
+			if pl[i].mode == "ia" and rec.c != "":
+				var sup = R.ai_support(i, 0 if rec.shadow else R.card(rec.c).c, rec.c)
+				if sup != "":
+					R.prepare(i, sup)
+		for i in order:
+			if pl[i].mode == "ia":
+				var t = R.ai_trap(i, recs, order)
+				if t != "":
+					R.activate(i, t)
 		var out = R.resolve(recs, order)
 		if out.winner >= 0:
 			var opts3 = R.relic_options(out)

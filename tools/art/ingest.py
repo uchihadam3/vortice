@@ -70,4 +70,10 @@ if __name__ == '__main__':
     out = os.path.join(root, 'assets', 'art', cid + '_raw.png')
     im.save(out)
     os.makedirs(os.path.join(root, 'tools', 'art', 'src'), exist_ok=True)
+    # remember which cards already have their final (generated) art
+    gl = os.path.join(root, 'tools', 'art', 'generated.txt')
+    done = open(gl).read().split() if os.path.exists(gl) else []
+    if cid not in done:
+        with open(gl, 'a') as f:
+            f.write(cid + '\n')
     print('ok', cid, im.size)

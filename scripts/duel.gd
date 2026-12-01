@@ -103,7 +103,7 @@ func start(camera: Camera3D, table: Dictionary, me_seat: int, rivals: Array) -> 
 	bodies.append(me_body)
 	for r in rivals:
 		var info: Dictionary = G.NPCS[r.id]
-		players.append({"name": info.n, "npc": r.id, "me": false, "deck": G.deck_of(info.deck, info.get("arq", [])), "sp": info.deck})
+		players.append({"name": info.n, "npc": r.id, "me": false, "deck": G.deck_of(info.deck, info.get("arq", [])), "sp": info.deck, "style": Rules.style_of(info.get("arq", []))})
 		dirs.append(_dir(table.seats[r.seat] - table.pos))
 		bodies.append(r.node)
 		npc_home.append({"node": r.node, "t": r.node.global_transform})

@@ -460,7 +460,7 @@ func ai_trap(i: int, recs: Array, order: Array) -> String:
 	var base = evaluate(recs, order)
 	var base_v = 1.0 if base.winner == i else (0.4 if base.tie.has(i) else 0.0)
 	var best = ""
-	var bv = 0.05
+	var bv = 0.05 + _style(i).trap
 	for id in opts:
 		players[i].trap = id
 		var ev = evaluate(recs, order)
@@ -520,6 +520,37 @@ func total(p: int) -> int:
 	return score(players[p]) + players[p].relics.size()
 
 ## ---------------------------------------------------------------- AI
+## Each archetype plays in its own style. rate: how much winning this round matters; thrift: how much it
+## saves strong/expensive cards; dump: below this chance it throws a weak card away; kw: keywords it loves;
+## trap: how eager it is to spring Táticas; support: which support type it prefers.
+const STYLES := {
+	"agressivo": {"rate": 1.35, "thrift": 0.5, "dump": 0.15, "trap": 0.0, "kw": {"furia": 1.2, "derrubar": 0.9, "iniciativa": 0.7, "sacrificio": 0.6}, "support": "tatica"},
+	"controle": {"rate": 1.0, "thrift": 1.1, "dump": 0.3, "trap": -0.1, "kw": {"veneno": 1.0, "aura": 1.0, "silencio": 1.2, "eclipse": 1.0}, "support": "tatica"},
+	"defesa": {"rate": 1.0, "thrift": 1.1, "dump": 0.3, "trap": 0.0, "kw": {"escudo": 0.9, "guardiao": 1.2, "protege": 0.8, "tregua": 0.6}, "support": "artefato"},
+	"vantagem": {"rate": 1.0, "thrift": 1.0, "dump": 0.25, "trap": 0.0, "kw": {"saque": 1.0, "roubo": 1.2, "fortuna": 1.0, "visao": 0.5}, "support": "local"},
+	"crescimento": {"rate": 1.0, "thrift": 0.9, "dump": 0.3, "trap": 0.0, "kw": {"enxame": 1.2, "bencao": 1.0, "ressonancia": 0.8, "tributo": 0.6}, "support": "artefato"},
+	"truques": {"rate": 1.1, "thrift": 1.0, "dump": 0.25, "trap": -0.05, "kw": {"espelho": 1.2, "visao": 0.8, "disfarce": 0.8, "emboscada": 0.8, "eco": 0.6}, "support": "tatica"},
+}
+const ARQ_STYLE := {"furia": "agressivo", "demolicao": "agressivo", "forja": "agressivo", "sacrificio": "agressivo",
+	"veneno": "controle", "silencio": "controle", "eclipse": "controle",
+	"guarda": "defesa", "prisma": "defesa", "capitaes": "defesa",
+	"mercadores": "vantagem", "ladroes": "vantagem", "ecos": "vantagem",
+	"enxame": "crescimento", "mineradores": "crescimento",
+	"espelhos": "truques", "visao": "truques", "ilusao": "truques"}
+
+static func style_of(arq: Array) -> String:
+	return ARQ_STYLE.get(arq[0], "") if arq.size() > 0 else ""
+
+func _style(i: int) -> Dictionary:
+	return STYLES.get(players[i].get("style", ""), {"rate": 1.0, "thrift": 1.0, "dump": 0.25, "trap": 0.0, "kw": {}, "support": ""})
+
+func _kw_love(i: int, id: String) -> float:
+	var love: Dictionary = _style(i).kw
+	var v = 0.0
+	for k in kws(card(id)):
+		v += love.get(k.split(":")[0], 0.0)
+	return v
+
 ## Picks the Being to play: estimates how often each affordable card would win against what the others
 ## might still play (known plays are fixed), prefers cheap winners and dumps a weak card when a round looks lost.
 func ai_pick(i: int, known := {}, skill := 6) -> Dictionary:
@@ -563,10 +594,12 @@ func ai_pick(i: int, known := {}, skill := 6) -> Dictionary:
 				wins += 0.35
 		var rate = wins / trials
 		var c: Dictionary = card(id)
-		var v = rate * (8.0 + on_table) - c.f * 0.25 - c.c * 0.2 + randf() * (12.0 - skill) * 0.3
-		if is_relic_card(id):
+		var st: Dictionary = _style(i)
+		var v = rate * (8.0 + on_table) * st.rate - (c.f * 0.25 + c.c * 0.2) * st.thrift + randf() * (12.0 - skill) * 0.3
+		v += _kw_love(i, id) * 0.8 * rate
+		if is_relic_card(id) and st != STYLES.get("defesa") and st != STYLES.get("crescimento"):
 			v -= 0.6
-		if rate < 0.25:
+		if rate < st.dump:
 			v = 1.0 - c.f * 0.5 - c.c * 0.3 + randf()
 		if v > bv:
 			bv = v
@@ -596,6 +629,8 @@ func ai_support(i: int, spent := 0, played := "") -> String:
 				v = 1.5 if p.local == "" else 0.2
 			"tatica":
 				v = 1.2 + randf()
+		if c.t == _style(i).support:
+			v += 0.8
 		if v > bv:
 			bv = v
 			best = x
@@ -616,6 +651,7 @@ func ai_relic(i: int, opts: Array) -> String:
 						v += 0.2
 		if has_kw(k, "tempo") or has_kw(k, "vigia") or has_kw(k, "fortuna"):
 			v += 2.0
+		v += _kw_love(i, id)
 		if v > bv:
 			bv = v
 			best = id

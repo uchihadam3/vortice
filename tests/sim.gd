@@ -7,7 +7,7 @@ func play_match(defs: Array) -> Array:
 	var R = Rules.new()
 	var pl: Array = []
 	for d in defs:
-		pl.append({"name": d.name, "deck": G.deck_of(d.sp, d.arq), "sp": d.sp, "mode": d.get("mode", "ia")})
+		pl.append({"name": d.name, "deck": G.deck_of(d.sp, d.arq), "sp": d.sp, "mode": d.get("mode", "ia"), "style": d.get("style", Rules.style_of(d.arq))})
 	R.setup(pl)
 	var rounds = 0
 	while R.game_over().is_empty() and rounds < 60:
@@ -65,6 +65,15 @@ func _ready() -> void:
 			if w.size() == 1:
 				wins[w[0]] += 1
 		print("[sim] %s x %s (mesmo baralho): %d%% x %d%% · %.1f rodadas" % [t[0], t[1], 100 * wins[0] / N, 100 * wins[1] / N, float(total_rounds) / N])
+	# every play style against a neutral AI with the same deck (does the style help its own deck?)
+	for arq_pair in [["furia", "demolicao", "pyr"], ["veneno", "ladroes", "mur"], ["guarda", "prisma", "hum"], ["enxame", "mineradores", "oss"], ["espelhos", "visao", "vae"], ["silencio", "eclipse", "nhu"]]:
+		var wins2 = [0, 0]
+		for k in N / 2:
+			var sp = [arq_pair[2]]
+			var w2 = play_match([{"name": "estilo", "sp": sp, "arq": arq_pair.slice(0, 2)}, {"name": "neutro", "sp": sp, "arq": arq_pair.slice(0, 2), "style": ""}])
+			if w2.size() == 1:
+				wins2[w2[0]] += 1
+		print("[sim] estilo %s (%s) x neutro: %d%% x %d%%" % [Rules.style_of(arq_pair), arq_pair[2], 200 * wins2[0] / N, 200 * wins2[1] / N])
 	# each species (two of its archetypes) against every other
 	var sps: Array = G.ORDER
 	var score = {}

@@ -20,7 +20,7 @@ Lista viva: o primeiro item não marcado é o próximo a fazer. Cada item termin
 - [x] Sons de vencer e perder bons de verdade (gravados CC0 ou refeitos).
 
 ## Etapa A · acabamento do jogo de cartas
-- [ ] IA por arquétipo: cada NPC joga do jeito do seu baralho (agressivo, controle, veneno...).
+- [x] IA por arquétipo: cada NPC joga do jeito do seu baralho (agressivo, controle, veneno...).
 - [ ] Efeitos visuais próprios para cada palavra-chave que ainda usa o efeito genérico.
 - [ ] Cartas Brilhantes (reflexo animado na mesa 3D).
 

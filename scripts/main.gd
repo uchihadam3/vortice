@@ -116,6 +116,7 @@ func _to_menu() -> void:
 	b.cont.text = "Continuar" + (("  ·  %d vitória" if G.save.wins == 1 else "  ·  %d vitórias") % G.save.wins if G.save.wins > 0 else "")
 	b.cont.disabled = not G.save.get("seen_intro", false)
 	b.deck.text = "Baralho"
+	b.world.text = "Mundo  ·  %dº no ranking" % G.world.my_rank()
 	b.shop.text = "Loja  ·  %d ₳" % G.amber()
 	b.opts.text = "Opções"
 	b.quit.text = "Sair"
@@ -146,6 +147,14 @@ func _on_action(id: String) -> void:
 			G.hud.show_only([])
 			db.closed.connect(func(): G.hud.show_only(["menu"]))
 			db.open()
+		"world":
+			var wv = preload("res://scripts/worldview.gd").new()
+			add_child(wv)
+			G.hud.show_only([])
+			wv.closed.connect(func():
+				G.hud.show_only(["menu"])
+				G.hud.menu_btns.world.text = "Mundo  ·  %dº no ranking" % G.world.my_rank())
+			wv.open()
 		"shop":
 			var sh = preload("res://scripts/shop.gd").new()
 			add_child(sh)
@@ -394,6 +403,25 @@ func _autotest(delta: float) -> void:
 		if _once("nw1", at_t > mt + 2.0): _shot("40_baralho_inicial")
 		if _once("nw2", state == "world"):
 			print("[autotest] inicial=", G.save.get("starter", ""), " deck=", G.save.deck.size(), " colecao=", G.collection().size())
+			get_tree().quit()
+		return
+	if OS.get_environment("VORTICE_WORLD") != "" and state == "menu":
+		if _once("wd0", at_t > mt + 1.0):
+			for k in 14:
+				G.world.next_day()
+			_on_action("world")
+		if _once("wd1", at_t > mt + 2.0): _shot("50_ranking")
+		if _once("wd2", at_t > mt + 2.3):
+			var wv = get_children().filter(func(n): return n.has_method("_gazeta"))[0]
+			wv.tab = "gazeta"
+			wv._refresh()
+		if _once("wd3", at_t > mt + 3.0): _shot("51_gazeta")
+		if _once("wd4", at_t > mt + 3.3):
+			var wv2 = get_children().filter(func(n): return n.has_method("_gazeta"))[0]
+			wv2.tab = "hall"
+			wv2._refresh()
+		if _once("wd5", at_t > mt + 4.0):
+			_shot("52_hall")
 			get_tree().quit()
 		return
 	if OS.get_environment("VORTICE_SHOP") != "" and state == "menu":

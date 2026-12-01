@@ -206,7 +206,7 @@ func _menu() -> void:
 	var sp = Control.new()
 	sp.custom_minimum_size = Vector2(0, 24)
 	v.add_child(sp)
-	for id in ["play", "cont", "deck", "shop", "opts", "quit"]:
+	for id in ["play", "cont", "deck", "shop", "world", "opts", "quit"]:
 		var b = btn("")
 		b.pressed.connect(func(): menu_action.emit(id))
 		v.add_child(b)

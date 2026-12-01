@@ -25,7 +25,9 @@ Lista viva: o primeiro item não marcado é o próximo a fazer. Cada item termin
 - [x] Cartas Brilhantes (reflexo animado na mesa 3D).
 
 ## Etapa C · Porto Âmbar vivo
-- [ ] Calendário (dias), rotina dos NPCs, torneio semanal com classificatória, ranking e Gazeta.
+- [x] Calendário, ranking (120 jogadores, Elo, faixas), simulação diária, trocas de baralho, Gazeta, Hall dos Campeões.
+- [ ] Copa do Porto jogável: inscrição (Prata ou acima), chave de 8, seus jogos são duelos de verdade.
+- [ ] Rotina dos NPCs na cantina (quem está lá muda com a hora e o dia).
 
 ## Etapa D/E/F
 - [ ] Cidades, viagens, Guardiões; história e cutscenes; Coleções 2 a 5 (ver DESIGN.md).

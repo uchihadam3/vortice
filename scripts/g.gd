@@ -78,9 +78,14 @@ var main: Node
 var sfx: Node
 var hud: Node
 
+var world
+
 func _ready() -> void:
 	load_cards()
 	load_save()
+	world = preload("res://scripts/world.gd").new()
+	world.setup(save.get("world"))
+	save.world = world.data
 
 ## The hunting circle: every species hunts the next two in ORDER.
 func hunts_list(a: String) -> Array:

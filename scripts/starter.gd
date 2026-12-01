@@ -141,6 +141,8 @@ func _choose(d: Dictionary) -> void:
 	G.save.wins = 0
 	G.save.losses = 0
 	G.save.starter = d.n
+	G.world.setup(null)
+	G.save.world = G.world.data
 	G.persist()
 	chosen.emit()
 	queue_free()

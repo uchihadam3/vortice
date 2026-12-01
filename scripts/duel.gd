@@ -1348,10 +1348,19 @@ func _finish(winners: Array) -> void:
 	var lines: Array = []
 	for k in R.players.size():
 		lines.append("%s: %d pontos" % [R.players[k].name, R.total(k)])
+	# the ranking moves: your result against each rival at the table
+	var delta = 0
+	for k in range(1, R.players.size()):
+		var npc: String = R.players[k].get("npc", "")
+		if npc != "":
+			delta += G.world.record_duel(npc, won)
+	G.world.tick()
+	var me_r: int = G.world.data.me.r
+	var rank_line = "\nRanking: %s%d · %d pontos · %s · %dº lugar" % ["+" if delta >= 0 else "", delta, me_r, G.world.tier(me_r)[1], G.world.my_rank()]
 	var prize = G.REWARD_WIN if won else G.REWARD_LOSS
 	if tutorial and won:
 		prize += 200
-	body.text = "\n".join(lines) + "\nRodadas: %d\n\n+%d ₳ Âmbar" % [rounds, prize]
+	body.text = "\n".join(lines) + "\nRodadas: %d\n\n+%d ₳ Âmbar" % [rounds, prize] + rank_line
 	result_panel.visible = true
 	if won:
 		G.save.wins += 1

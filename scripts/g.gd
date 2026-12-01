@@ -72,7 +72,7 @@ const NPCS := {
 ## Your starter deck: Humanos and Vael, Guard and Prism.
 const STARTER := {"deck": ["hum", "vae"], "arq": ["guarda", "capitaes", "prisma"]}
 
-var save := {"wins": 0, "losses": 0, "beaten": [], "music": 0.8, "sfx": 1.0, "sens": 1.0, "seen_intro": false}
+var save := {"wins": 0, "losses": 0, "beaten": [], "music": 0.8, "sfx": 1.0, "sens": 1.0, "seen_intro": false, "amber": 300}
 const SAVE_PATH := "user://vortice_save.json"
 var main: Node
 var sfx: Node
@@ -133,6 +133,54 @@ func player_deck() -> Array:
 	if d.size() == 30 and d.all(func(x): return by_id.has(x)):
 		return d.duplicate()
 	return deck_of(STARTER.deck, STARTER.arq, 7)
+
+# ---------------------------------------------------------------- collection and Âmbar
+const PRICES := {"padrao": 100, "especie": 130}
+const REWARD_WIN := 120
+const REWARD_LOSS := 40
+
+## Your cards: id -> how many copies you own. A new game starts with the starter deck only.
+func collection() -> Dictionary:
+	if not save.has("collection"):
+		# your current deck (the starter, or one you already built) becomes your first collection
+		var col = {}
+		for id in player_deck():
+			col[id] = col.get(id, 0) + 1
+		save.collection = col
+	return save.collection
+
+func owned(id: String) -> int:
+	return int(collection().get(id, 0))
+
+func add_card(id: String) -> bool:
+	var col = collection()
+	var fresh = not col.has(id)
+	col[id] = int(col.get(id, 0)) + 1
+	return fresh
+
+func amber() -> int:
+	return int(save.get("amber", 300))
+
+func add_amber(v: int) -> void:
+	save.amber = amber() + v
+	persist()
+
+## A booster: 4 Comuns, 1 Rara, 1 Épica (the Épica becomes a Lendária 1 time in 8).
+## kind "especie" keeps to one species (and its support cards are left out).
+func open_booster(kind := "padrao", species := "") -> Array:
+	var pool = CARDS.filter(func(c): return species == "" or c.get("s", "") == species)
+	var by_r = {"C": [], "I": [], "R": [], "L": []}
+	for c in pool:
+		by_r[c.r].append(c.id)
+	var out: Array = []
+	for k in 4:
+		out.append(by_r.C.pick_random())
+	out.append(by_r.I.pick_random())
+	if randf() < 0.125 and by_r.L.size() > 0:
+		out.append(by_r.L.pick_random())
+	else:
+		out.append(by_r.R.pick_random())
+	return out
 
 ## The species a deck is built on: the (up to two) species with most Beings in it.
 func deck_species(deck: Array) -> Array:

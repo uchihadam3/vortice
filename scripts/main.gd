@@ -116,6 +116,7 @@ func _to_menu() -> void:
 	b.cont.text = "Continuar" + (("  ·  %d vitória" if G.save.wins == 1 else "  ·  %d vitórias") % G.save.wins if G.save.wins > 0 else "")
 	b.cont.disabled = not G.save.get("seen_intro", false)
 	b.deck.text = "Baralho"
+	b.shop.text = "Loja  ·  %d ₳" % G.amber()
 	b.opts.text = "Opções"
 	b.quit.text = "Sair"
 	b.foot.text = "WASD e mouse para andar · E para falar · clique nas cartas para jogar\nNo celular: analógico na esquerda, arraste para olhar, toque nas cartas"
@@ -139,6 +140,14 @@ func _on_action(id: String) -> void:
 			G.hud.show_only([])
 			db.closed.connect(func(): G.hud.show_only(["menu"]))
 			db.open()
+		"shop":
+			var sh = preload("res://scripts/shop.gd").new()
+			add_child(sh)
+			G.hud.show_only([])
+			sh.closed.connect(func():
+				G.hud.show_only(["menu"])
+				G.hud.menu_btns.shop.text = "Loja  ·  %d ₳" % G.amber())
+			sh.open()
 		"opts":
 			G.hud.show_only(["menu", "options"])
 		"opts_close":
@@ -373,6 +382,20 @@ func _autotest(delta: float) -> void:
 	if _once("mt", state == "menu"): at.menu_t = at_t
 	var mt = at.get("menu_t", 1e9)
 	if _once("s3", state == "menu" and at_t > mt + 1.5): _shot("03_menu")
+	if OS.get_environment("VORTICE_SHOP") != "" and state == "menu":
+		if _once("sh0", at_t > mt + 1.0):
+			G.save.amber = 1000
+			_on_action("shop")
+		if _once("sh1", at_t > mt + 2.0): _shot("30_loja")
+		if _once("sh2", at_t > mt + 2.4):
+			var shp = get_children().filter(func(n): return n.has_method("_buy"))[0]
+			shp._buy("padrao", "", 100)
+		for k in 8:
+			if _once("sh3_%d" % k, at_t > mt + 3.0 + k * 0.7): _shot("31_abrir_%d" % k)
+		if _once("sh4", at_t > mt + 9.5):
+			print("[autotest] colecao=", G.collection().size(), " amber=", G.amber())
+			get_tree().quit()
+		return
 	if OS.get_environment("VORTICE_DECK") != "" and state == "menu":
 		if _once("db0", at_t > mt + 1.6):
 			_on_action("deck")

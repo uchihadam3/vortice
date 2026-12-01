@@ -137,7 +137,8 @@ func _build() -> void:
 	var sp = Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	var note = _lab("Versão de teste: todas as cartas liberadas", 18, DIM, f_fig)
+	var have = G.collection().keys().size()
+	var note = _lab("Coleção: %d de %d cartas" % [have, G.CARDS.size()], 20, DIM, f_fig)
 	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(note)
 	var auto = _btn("Completar", false)
@@ -268,6 +269,9 @@ func _visible_cards() -> Array:
 	return out
 
 func _max_copies(c: Dictionary) -> int:
+	return min(1 if c.r == "L" else 3, G.owned(c.id))
+
+func _rule_max(c: Dictionary) -> int:
 	return 1 if c.r == "L" else 3
 
 func _refresh_grid() -> void:
@@ -303,9 +307,13 @@ func _update_tile(id: String) -> void:
 	var n = deck.count(id)
 	var c: Dictionary = G.by_id[id]
 	var t: Dictionary = tiles[id]
-	t.badge.text = "%d/%d" % [n, _max_copies(c)] if n > 0 else ""
+	var own = G.owned(id)
+	t.badge.text = "%d/%d" % [n, own] if own > 0 else ""
 	t.badge.add_theme_color_override("font_color", GOLD if n >= _max_copies(c) else INK)
-	t.img.modulate = Color(1, 1, 1) if n < _max_copies(c) else Color(0.6, 0.6, 0.65)
+	if own == 0:
+		t.img.modulate = Color(0.22, 0.2, 0.26)
+	else:
+		t.img.modulate = Color(1, 1, 1) if n < _max_copies(c) else Color(0.6, 0.6, 0.65)
 
 var press_pos = Vector2.ZERO
 func _tile_input(e: InputEvent, id: String) -> void:
@@ -322,8 +330,15 @@ func _tile_input(e: InputEvent, id: String) -> void:
 func _add(id: String) -> void:
 	var c: Dictionary = G.by_id[id]
 	_preview(id)
+	if G.owned(id) == 0:
+		warn.text = "Você ainda não tem %s. Consiga em boosters na Loja." % c.n
+		G.sfx.play_pitch("ui", -6.0, 0.6)
+		return
 	if deck.count(id) >= _max_copies(c):
-		warn.text = "Máximo de %d %s de %s." % [_max_copies(c), "cópia" if _max_copies(c) == 1 else "cópias", c.n]
+		if deck.count(id) < _rule_max(c):
+			warn.text = "Você só tem %d de %s." % [G.owned(id), c.n]
+		else:
+			warn.text = "Máximo de %d %s de %s." % [_rule_max(c), "cópia" if _rule_max(c) == 1 else "cópias", c.n]
 		G.sfx.play_pitch("ui", -6.0, 0.6)
 		return
 	if deck.size() >= DECK_SIZE:
@@ -469,6 +484,13 @@ func _auto_fill() -> void:
 			break
 		if deck.count(id) < _max_copies(G.by_id[id]):
 			deck.append(id)
+	# not enough of those? fill with the best cards you own
+	if deck.size() < DECK_SIZE:
+		var mine: Array = G.collection().keys()
+		mine.sort_custom(func(a, b): return G.by_id[a].f > G.by_id[b].f)
+		for id in mine:
+			while deck.size() < DECK_SIZE and deck.count(id) < _max_copies(G.by_id[id]):
+				deck.append(id)
 	dirty = true
 	G.sfx.play("shuffle", -6.0)
 	_refresh_deck()

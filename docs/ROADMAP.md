@@ -7,11 +7,11 @@ Lista viva: o primeiro item não marcado é o próximo a fazer. Cada item termin
   ordem: tutorial e baralho inicial → Épicas → Raras → Comuns. Rebake das faces, miniaturas, atualização.
 
 ## Etapa B · Coleção e economia
-- [ ] Coleção do jogador: começa só com o baralho inicial; cartas novas vêm de boosters, prêmios e trocas.
-- [ ] Moeda Âmbar (₳): ganha em todo duelo (mais na vitória), mostrada no menu.
-- [ ] Abrir booster com animação caprichada: pacote rasga, cartas viram uma a uma, brilho e som por raridade.
-- [ ] Loja (no menu, até existir a cidade): Booster Padrão e Booster de Espécie, cartas avulsas.
-- [ ] Coleção no montador: mostra quantas você tem; cartas que faltam aparecem apagadas.
+- [x] Coleção do jogador: começa só com o baralho inicial; cartas novas vêm de boosters, prêmios e trocas.
+- [x] Moeda Âmbar (₳): ganha em todo duelo (mais na vitória), mostrada no menu.
+- [x] Abrir booster com animação caprichada: pacote rasga, cartas viram uma a uma, brilho e som por raridade.
+- [x] Loja (no menu, até existir a cidade): Booster Padrão e Booster de Espécie, cartas avulsas.
+- [x] Coleção no montador: mostra quantas você tem; cartas que faltam aparecem apagadas.
 - [ ] Baralhos iniciais por arquétipo (escolha no começo do jogo).
 
 ## Etapa A · acabamento do jogo de cartas

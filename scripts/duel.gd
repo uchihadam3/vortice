@@ -1258,13 +1258,16 @@ func _finish(winners: Array) -> void:
 	var lines: Array = []
 	for k in R.players.size():
 		lines.append("%s: %d pontos" % [R.players[k].name, R.total(k)])
-	body.text = "\n".join(lines) + "\nRodadas: %d" % rounds
+	var prize = G.REWARD_WIN if won else G.REWARD_LOSS
+	if tutorial and won:
+		prize += 200
+	body.text = "\n".join(lines) + "\nRodadas: %d\n\n+%d ₳ Âmbar" % [rounds, prize]
 	result_panel.visible = true
 	if won:
 		G.save.wins += 1
 	else:
 		G.save.losses += 1
-	G.persist()
+	G.add_amber(prize)
 
 # ---------------- table magic ----------------
 var shake = 0.0

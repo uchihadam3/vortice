@@ -426,7 +426,7 @@ func _mark_playable(reset := false) -> void:
 		var ok = reset or i >= hand.size() or _why_not(hand[i]) == ""
 		m.albedo_color = Color(1, 1, 1) if ok else Color(0.34, 0.34, 0.4)
 		m.emission = Color(1, 1, 1)
-		m.emission_energy_multiplier = 0.04 if reset or not ok else 0.3
+		m.emission_energy_multiplier = 0.04 if reset or not ok else 0.12
 
 ## Players lay their Beings one after another, face up; whoever plays later sees everything before them.
 func _advance() -> void:

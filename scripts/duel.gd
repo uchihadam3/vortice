@@ -163,7 +163,7 @@ func make_card(id: String) -> Node3D:
 	var front = MeshInstance3D.new()
 	front.name = "front"
 	front.mesh = q
-	front.material_override = _card_mat(_tex(id))
+	front.material_override = _face_mat(id)
 	front.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(front)
 	var back = MeshInstance3D.new()
@@ -197,7 +197,24 @@ func _card_mat(t: Texture2D) -> StandardMaterial3D:
 
 func set_face(n: Node3D, id: String) -> void:
 	n.set_meta("id", id)
-	(n.get_node("front") as MeshInstance3D).material_override = _card_mat(_tex(id))
+	(n.get_node("front") as MeshInstance3D).material_override = _face_mat(id)
+
+const FOIL := preload("res://shaders/foil.gdshader")
+## A card face; Épicas get a shining frame, Lendárias and your Brilhante copies shine all over.
+func _face_mat(id: String) -> StandardMaterial3D:
+	var m = _card_mat(_tex(id))
+	if id == "":
+		return m
+	var c: Dictionary = G.by_id.get(id, {})
+	var full = c.get("r", "C") == "L" or G.save.get("foil", {}).get(id, 0) > 0
+	if full or c.get("r", "C") == "R":
+		var f = ShaderMaterial.new()
+		f.shader = FOIL
+		f.set_shader_parameter("face", _tex(id))
+		f.set_shader_parameter("full", full)
+		f.set_shader_parameter("strength", 0.55 if full else 0.7)
+		m.next_pass = f
+	return m
 
 ## A card lying in front of a player: top edge points to the table centre.
 func flat_basis(dir: Vector3, face_up: bool) -> Basis:

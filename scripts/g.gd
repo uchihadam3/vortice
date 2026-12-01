@@ -182,6 +182,14 @@ func open_booster(kind := "padrao", species := "") -> Array:
 		out.append(by_r.R.pick_random())
 	return out
 
+const FOIL_CHANCE := 0.06
+
+## A Brilhante copy: the same card, but shining all over (rare to find).
+func add_foil(id: String) -> void:
+	if not save.has("foil"):
+		save.foil = {}
+	save.foil[id] = int(save.foil.get(id, 0)) + 1
+
 ## The species a deck is built on: the (up to two) species with most Beings in it.
 func deck_species(deck: Array) -> Array:
 	var n = {}

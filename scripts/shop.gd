@@ -9,6 +9,7 @@ const INK := Color(0.95, 0.92, 0.98)
 const DIM := Color(0.68, 0.63, 0.75)
 const RAR_COL := {"C": Color("#c8c0d8"), "I": Color("#d8e8ff"), "R": Color("#ffd060"), "L": Color("#ff8de0")}
 const RAR_NAME := {"C": "Comum", "I": "Rara", "R": "Épica", "L": "Lendária"}
+const UI_FOIL := preload("res://shaders/foil_ui.gdshader")
 
 var f_syne: FontVariation
 var f_fig: FontVariation
@@ -298,6 +299,13 @@ func _flip(c: Control) -> void:
 	await tw.finished
 	(c.get_meta("face") as TextureRect).texture = load("res://assets/cards/%s.png" % id)
 	var fresh = G.add_card(id)
+	var foil = randf() < G.FOIL_CHANCE
+	if foil:
+		G.add_foil(id)
+	if foil or card.r == "L":
+		var sm = ShaderMaterial.new()
+		sm.shader = UI_FOIL
+		(c.get_meta("face") as TextureRect).material = sm
 	G.persist()
 	tw = create_tween()
 	tw.tween_property(c, "scale:x", 1.0, 0.16).set_trans(Tween.TRANS_BACK)
@@ -324,7 +332,10 @@ func _flip(c: Control) -> void:
 			f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			stage.add_child(f)
 			create_tween().tween_property(f, "color:a", 0.0, 0.7)
-	var tag = _lab(RAR_NAME[card.r].to_upper(), 18, col, f_syne)
+	var tag = _lab(("BRILHANTE · " if foil else "") + RAR_NAME[card.r].to_upper(), 18, col, f_syne)
+	if foil:
+		G.sfx.play("glass_clink", -2.0)
+		_burst(center, Color(0.8, 1.0, 1.0), 50)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.position = Vector2(c.position.x, c.position.y + c.size.y + 6)
 	tag.size = Vector2(c.size.x, 24)

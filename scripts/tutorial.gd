@@ -121,7 +121,7 @@ func anatomy() -> void:
 	await say("Caça", "Embaixo do símbolo estão as duas espécies que ela CAÇA. Carta caçada sai da rodada, não importa o número!", _on_card(448, 146))
 	await say("Relíquia", "Ícone QUADRADO: Guardião. Se você ganhar esta carta, pode virá-la para cima como RELÍQUIA: aí ela protege seus Humanos da caça em todas as rodadas.", _on_card(56, 596))
 	await say("Palavra-chave", "Ícone REDONDO: funciona quando a carta é jogada. Escudo: se empatar, esta carta vence.", _on_card(56, 654))
-	await say("Raridade", "O losango no canto mostra a raridade: cinza, prata, ouro e rosa.", _on_card(472, 676))
+	await say("Raridade", "A moldura mostra a raridade: simples (Comum), prata (Rara), ouro (Épica) e arco-íris (Lendária). Quanto mais rara, mais ela brilha.", _on_card(472, 676))
 	big.queue_free()
 	big = null
 	d.show_wheel.visible = true

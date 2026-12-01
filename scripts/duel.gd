@@ -724,6 +724,9 @@ const FX_COL := {"veneno": Color(0.55, 1.0, 0.35), "aura": Color(0.6, 1.0, 0.55)
 	"espelho": Color(0.85, 0.9, 1.0), "vortice": Color(1.0, 0.78, 0.4), "local": Color(0.3, 0.85, 0.65), "furia": Color(1.0, 0.4, 0.3),
 	"iniciativa": Color(1.0, 0.9, 0.5), "emboscada": Color(0.65, 0.45, 1.0), "vinculo": Color(1.0, 0.6, 0.85), "reforco": Color(0.72, 0.5, 1.0),
 	"enxame": Color(1.0, 0.6, 0.2)}
+## Each ability has its own effect on the table.
+const FX_VFX := {"furia": "flames", "espelho": "mirror", "enxame": "swarm", "bencao": "beam", "reforco": "beam", "vortice": "beam",
+	"local": "beam", "iniciativa": "speed", "emboscada": "speed", "silencio": "silence", "vinculo": "bond", "veneno": "poison", "aura": "poison"}
 const FX_NAME := {"vortice": "Vórtice", "local": "Local", "reforco": "Reforço", "bencao": "Bênção"}
 
 func _fx_source(st: Dictionary) -> Node3D:
@@ -789,11 +792,15 @@ func _reveal() -> void:
 			col = G.SP[G.by_id[slots[st.p].get_meta("id")].s].c if slots[st.p].get_meta("id") != "" else col
 		var nm: String = FX_NAME.get(kind, G.KW.get(kind, {"n": kind}).n)
 		_pulse(from_node, col)
-		VFX.play(self, "magic_circle", from_node.global_position + Vector3(0, 0.005, 0), 0.34, col, 1.3, true)
+		var vname: String = FX_VFX.get(kind, "magic_circle")
+		if vname in ["magic_circle", "silence"]:
+			VFX.play(self, vname, from_node.global_position + Vector3(0, 0.005, 0), 0.4, col, 1.3, true)
+		else:
+			VFX.play(self, vname, from_node.global_position + Vector3(0, 0.09, 0), 0.36, col, 1.4)
 		_float(from_node.global_position + Vector3(0, 0.07, 0), nm.to_upper(), col, 64)
 		G.sfx.play("poison" if kind in ["veneno", "aura"] else ("eclipse" if kind == "silencio" else "magic"), -3.0)
 		if kind == "silencio":
-			_callout("SILÊNCIO", "as palavras-chave das outras cartas não funcionam nesta rodada", col)
+			_callout("SILÊNCIO", "as habilidades das outras cartas não funcionam nesta rodada", col)
 			for j in n:
 				if j != st.p:
 					_tint(slots[j], col)

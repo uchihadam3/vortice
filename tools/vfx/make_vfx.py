@@ -346,6 +346,123 @@ def shatter():
         frames.append(tone(g, 1.4))
     save_sheet("shatter", frames)
 
+# ---------------------------------------------------------------- flames: tongues of fire rising (tint) — Fúria
+def flames():
+    frames = []
+    base = [noise(40 + k, c) for k, c in enumerate((6, 12, 24))]
+    for i in range(N):
+        t = i / (N - 1)
+        fade = min(1, t / 0.12) * (1.0 if t < 0.6 else max(0, 1 - (t - 0.6) / 0.4))
+        sh = int(t * S * 1.6)
+        n = np.roll(base[0], -sh, axis=0) * 0.5 + np.roll(base[1], -sh * 2, axis=0) * 0.3 + np.roll(base[2], -sh * 3, axis=0) * 0.2
+        h = (Y + 1) / 2                       # 0 top .. 1 bottom
+        width = 0.15 + 0.55 * h
+        body = np.clip(1 - np.abs(X) / width, 0, 1) ** 1.2
+        g = body * np.clip(n * 1.8 - (1 - h) * 1.3, 0, 2) * (0.4 + h)
+        g += np.exp(-((X / 0.35) ** 2 + ((Y - 0.8) / 0.2) ** 2)) * 1.2
+        g = (g + blur(g, 4) * 0.6) * fade
+        frames.append(tone(g, 1.5))
+    save_sheet("flames", frames)
+
+# ---------------------------------------------------------------- mirror: a pane of glass flips and glints (tint) — Espelho
+def mirror():
+    frames = []
+    for i in range(N):
+        t = i / (N - 1)
+        fade = min(1, t / 0.1) * max(0, 1 - max(0, t - 0.6) / 0.4)
+        w = abs(math.cos(t * math.pi * 2.0)) * 0.55 + 0.05
+        pane = (np.abs(X) < w) * (np.abs(Y) < 0.75)
+        edge = pane & ~((np.abs(X) < w - 0.03) & (np.abs(Y) < 0.72))
+        g = pane * 0.25 + edge * 1.4
+        sweep = np.exp(-((X + Y * 0.5 - (t * 3 - 1.5)) / 0.08) ** 2) * pane * 2.0
+        g = g + sweep
+        g += 2.0 * math.exp(-((t - 0.5) / 0.06) ** 2) * np.exp(-(R / 0.25) ** 2)
+        g = (g + blur(g.astype(np.float32), 5) * 0.6) * fade
+        frames.append(tone(g, 1.3))
+    save_sheet("mirror", frames)
+
+# ---------------------------------------------------------------- swarm: motes spiral in and burst (tint) — Enxame
+def swarm():
+    rnd = random.Random(31)
+    motes = [(rnd.uniform(0, math.tau), rnd.uniform(0.5, 1.1), rnd.uniform(2, 5), rnd.uniform(0.6, 1.0)) for _ in range(90)]
+    frames = []
+    for i in range(N):
+        t = i / (N - 1)
+        sp = np.zeros((S, S), np.float32)
+        for (a, r0, spd, b) in motes:
+            r = r0 * (1 - ease_out(min(1, t * 1.3))) + (0.6 * max(0, t - 0.75) * r0 * 3)
+            aa = a + spd * t
+            splat(sp, math.cos(aa) * r * 0.9, math.sin(aa) * r * 0.9, b * (1 if t < 0.85 else (1 - t) / 0.15), 1)
+        g = blur(sp, 1) * 1.6 + blur(sp, 5) * 0.8
+        g += 2.5 * math.exp(-((t - 0.78) / 0.05) ** 2) * np.exp(-(R / 0.3) ** 2)
+        frames.append(tone(g, 1.4))
+    save_sheet("swarm", frames)
+
+# ---------------------------------------------------------------- beam: a column of light falls from above (tint) — Bênção, Reforço, Vórtice
+def beam():
+    frames = []
+    for i in range(N):
+        t = i / (N - 1)
+        fade = min(1, t / 0.08) * max(0, 1 - max(0, t - 0.55) / 0.45)
+        drop = ease_out(min(1, t * 2.5))
+        col = np.exp(-(X / (0.18 + 0.05 * math.sin(t * 20))) ** 2) * (Y < -1 + drop * 2.0)
+        g = col * 1.4 + np.exp(-(X / 0.05) ** 2) * (Y < -1 + drop * 2.0) * 1.5
+        for k in range(3):
+            rr = ((t * 1.5 + k / 3) % 1)
+            g += np.exp(-(((X / 0.6) ** 2 + ((Y - 0.75) / 0.15) ** 2) ** 0.5 - rr) ** 2 / 0.003) * (1 - rr) * 1.2 * (t > 0.2)
+        g = (g + blur(g.astype(np.float32), 6) * 0.7) * fade
+        frames.append(tone(g, 1.3))
+    save_sheet("beam", frames)
+
+# ---------------------------------------------------------------- speed: streaks rush past (tint) — Iniciativa, Emboscada
+def speed():
+    rnd = random.Random(41)
+    lines = [(rnd.uniform(-0.8, 0.8), rnd.uniform(0.3, 0.9), rnd.uniform(0, 1), rnd.uniform(0.4, 1.0)) for _ in range(36)]
+    frames = []
+    for i in range(N):
+        t = i / (N - 1)
+        fade = min(1, t / 0.1) * max(0, 1 - max(0, t - 0.6) / 0.4)
+        sp = np.zeros((S, S), np.float32)
+        for (y, ln, ph, b) in lines:
+            x1 = ((t * 2.2 + ph) % 1.6) * 2 - 1.3
+            streak(sp, x1 - ln, y, x1, y, b, 1)
+        g = (blur(sp, 1) * 1.5 + blur(sp, 4) * 0.5) * fade
+        frames.append(tone(g, 1.4))
+    save_sheet("speed", frames)
+
+# ---------------------------------------------------------------- silence: rings of quiet spread and the air goes still (tint) — Silêncio
+def silence():
+    frames = []
+    for i in range(N):
+        t = i / (N - 1)
+        g = np.zeros((S, S), np.float32)
+        for k in range(4):
+            rr = ease_out(min(1, max(0, t * 1.4 - k * 0.12))) * 0.95
+            if rr > 0:
+                g += gauss(rr, 0.02 + 0.03 * rr) * (1 - rr) * 1.6
+        g += np.exp(-(R / 0.12) ** 2) * math.exp(-t * 4) * 2.0
+        g = g + blur(g, 4) * 0.5
+        frames.append(tone(g, 1.3))
+    save_sheet("silence", frames)
+
+# ---------------------------------------------------------------- bond: two orbs joined by a pulsing arc (tint) — Vínculo
+def bond():
+    frames = []
+    for i in range(N):
+        t = i / (N - 1)
+        fade = min(1, t / 0.1) * max(0, 1 - max(0, t - 0.6) / 0.4)
+        sp = np.zeros((S, S), np.float32)
+        for k in range(60):
+            u = k / 59
+            x = -0.6 + 1.2 * u
+            y = -math.sin(u * math.pi) * 0.45 + math.sin(u * 12 - t * 20) * 0.03
+            splat(sp, x, y, 0.8 + 0.6 * math.sin(u * 6 - t * 14), 1)
+        g = blur(sp, 1) * 1.4 + blur(sp, 5) * 0.6
+        for x0 in (-0.6, 0.6):
+            g += np.exp(-(((X - x0) ** 2 + Y ** 2) / 0.012)) * (1.6 + 0.6 * math.sin(t * 18))
+        frames.append(tone(g * fade, 1.3))
+    save_sheet("bond", frames)
+
 if __name__ == '__main__':
     OUT = sys.argv[1]
     PREV = sys.argv[2]

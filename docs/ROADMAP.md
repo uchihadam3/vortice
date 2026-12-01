@@ -12,7 +12,12 @@ Lista viva: o primeiro item não marcado é o próximo a fazer. Cada item termin
 - [x] Abrir booster com animação caprichada: pacote rasga, cartas viram uma a uma, brilho e som por raridade.
 - [x] Loja (no menu, até existir a cidade): Booster Padrão e Booster de Espécie, cartas avulsas.
 - [x] Coleção no montador: mostra quantas você tem; cartas que faltam aparecem apagadas.
-- [ ] Baralhos iniciais por arquétipo (escolha no começo do jogo).
+- [x] Baralhos iniciais por arquétipo (escolha no começo do jogo).
+
+## Pedido do dono (prioridade)
+- [ ] Táticas como armadilhas: jogar o Ser primeiro e depois baixar a Tática; ela fica virada até o dono ativar
+  quando a condição dela acontecer (pergunta "Ativar?"); até 2 guardadas; rivais também.
+- [ ] Sons de vencer e perder bons de verdade (gravados CC0 ou refeitos).
 
 ## Etapa A · acabamento do jogo de cartas
 - [ ] IA por arquétipo: cada NPC joga do jeito do seu baralho (agressivo, controle, veneno...).

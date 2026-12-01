@@ -130,8 +130,14 @@ func _on_action(id: String) -> void:
 	G.sfx.play("ui", -8.0, 0.0)
 	match id:
 		"play":
-			G.save.seen_intro = false
-			_enter_world(true)
+			# new game: choose your first deck, then the story starts in the cantina
+			var st = preload("res://scripts/starter.gd").new()
+			add_child(st)
+			G.hud.show_only([])
+			st.chosen.connect(func():
+				G.save.seen_intro = false
+				_enter_world(true))
+			st.open()
 		"cont":
 			_enter_world(false)
 		"deck":
@@ -382,6 +388,14 @@ func _autotest(delta: float) -> void:
 	if _once("mt", state == "menu"): at.menu_t = at_t
 	var mt = at.get("menu_t", 1e9)
 	if _once("s3", state == "menu" and at_t > mt + 1.5): _shot("03_menu")
+	if OS.get_environment("VORTICE_NEW") != "" and (state == "menu" or state == "world"):
+		if _once("nw0", state == "menu" and at_t > mt + 1.0):
+			_on_action("play")
+		if _once("nw1", at_t > mt + 2.0): _shot("40_baralho_inicial")
+		if _once("nw2", state == "world"):
+			print("[autotest] inicial=", G.save.get("starter", ""), " deck=", G.save.deck.size(), " colecao=", G.collection().size())
+			get_tree().quit()
+		return
 	if OS.get_environment("VORTICE_SHOP") != "" and state == "menu":
 		if _once("sh0", at_t > mt + 1.0):
 			G.save.amber = 1000

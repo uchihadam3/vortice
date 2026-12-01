@@ -129,7 +129,7 @@ func anatomy() -> void:
 	await say("O círculo da caça", "Cada espécie caça outras duas. Verde: quem os Humanos caçam. Vermelho: quem caça os Humanos. Um 3 pode vencer um 9!", func(): return d.show_wheel.global_position + d.show_wheel.size * 0.5)
 	d.show_wheel.visible = false
 	d.show_wheel.set_focus("")
-	await say("Como é uma rodada", "Na sua vez você joga um SER, aberto. Depois dele pode baixar uma carta de apoio. As Táticas ficam viradas para baixo, como armadilhas, até você decidir ativar.")
+	await say("Como é uma rodada", "Na sua vez você joga um SER, aberto. Depois dele pode baixar uma carta de apoio. As Táticas ficam viradas para baixo até você decidir ativar.")
 	await say("Como se vence", "Quem vence a rodada leva TODAS as cartas da mesa: cada carta é 1 ponto. Faça 15 pontos. Vamos treinar com a Kessa!")
 	hide_coach()
 
@@ -163,10 +163,10 @@ func round_start(r: int) -> void:
 			say("Rodada 1: cristais e caça", "Nesta rodada você tem 4 cristais (embaixo, à esquerda). A Kessa jogou um Vael de número 5, e Humanos CAÇAM Vael! Jogue o Capitão Doran (custo 4): toque nele duas vezes.", _fan_point("doran"), false)
 		2:
 			forced = "kade"
-			say("Você joga primeiro", "Você venceu, então agora abre a rodada. Jogue o Mercenário Kade (custo 3). Depois vem a sua armadilha.", _fan_point("kade"), false)
+			say("Você joga primeiro", "Você venceu, então agora abre a rodada. Jogue o Mercenário Kade (custo 3). Depois vem a sua Tática.", _fan_point("kade"), false)
 		3:
 			forced = ""
-			await say("Agora é com você!", "A Relíquia Guardião protegeu o Kade da caça e a armadilha virou o jogo. Guarde Táticas para o momento certo: o rival também pode ter as dele! Faça 15 pontos.")
+			await say("Agora é com você!", "A Relíquia Guardião protegeu o Kade da caça e a Tática virou o jogo. Guarde Táticas para o momento certo: o rival também pode ter as dele! Faça 15 pontos.")
 			hide_coach()
 			G.save.tutorial_done = true
 			G.persist()
@@ -175,12 +175,12 @@ func round_start(r: int) -> void:
 func prep_start(r: int) -> void:
 	if r == 2:
 		forced = "t_reforco"
-		say("Sua armadilha", "Depois do Ser você pode baixar UMA carta de apoio. Esta Tática, Reforço, fica VIRADA PARA BAIXO na mesa: ninguém sabe o que é. Ela só pode ser ativada se sua carta estiver perdendo. Toque nela duas vezes.", _fan_point("t_reforco"), false)
+		say("Sua Tática", "Depois do Ser você pode baixar UMA carta de apoio. Esta Tática, Reforço, fica VIRADA PARA BAIXO na mesa: ninguém sabe o que é. Ela só pode ser ativada se sua carta estiver perdendo. Toque nela duas vezes.", _fan_point("t_reforco"), false)
 
 ## The trap's condition came true: teach the choice.
 func trap_prompt(r: int) -> void:
 	if r == 2:
-		say("Ativar?", "A Kessa jogou um Golem 8: o Pyrr caçaria o Kade, mas sua Relíquia Guardião protege. Mesmo assim, 8 é maior que 6: sua carta está perdendo! É a hora da armadilha: toque em Ativar.", null, false)
+		say("Ativar?", "A Kessa jogou um Golem 8: o Pyrr caçaria o Kade, mas sua Relíquia Guardião protege. Mesmo assim, 8 é maior que 6: sua carta está perdendo! É a hora da Tática: toque em Ativar.", null, false)
 
 ## After each training round: what happened, in plain words.
 func explain(body: String) -> void:

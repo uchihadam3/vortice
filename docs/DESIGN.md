@@ -37,13 +37,13 @@ ser excelente sozinho antes de o mundo ser construído em volta dele.
 ### 2.2 A rodada
 1. **Início:** cada jogador ganha cristais e compra 1 carta.
 2. **Preparação (secreta):** cada um pode baixar 1 carta de suporte virada pra baixo, pagando o custo:
-   uma **Tática** (armadilha), um **Artefato** (vira Relíquia na hora) ou um **Local**.
+   uma **Tática** (fica virada até você ativar), um **Artefato** (vira Relíquia na hora) ou um **Local**.
 3. **Jogadas (abertas e em ordem):** quem tem a **Iniciativa** (quem venceu a última rodada) joga primeiro,
    depois os outros em sentido horário. Cada um joga **1 Ser** aberto, pagando o custo. Quem não puder pagar
    nenhum Ser joga qualquer carta virada pra baixo como **Sombra**: força 0, sem espécie, nunca é caçada.
 4. **Resolução**, sempre nesta ordem, cada passo com seu efeito visual:
    1. **Entrada:** habilidades "ao jogar" dos Seres, na ordem em que foram jogados.
-   2. **Armadilhas:** as Táticas cujo gatilho foi cumprido se revelam e agem.
+   2. **Táticas:** as Táticas cujo gatilho foi cumprido se revelam e agem.
    3. **Efeitos de força:** Relíquias, Locais, Vórtice, Veneno, Espelho e afins.
    4. **Caça:** a carta cuja espécie é caçada por outra carta da mesa sai da rodada, não importa o número
       (Furtiva e Camuflagem protegem; se todas forem caçadas, as caças se anulam).

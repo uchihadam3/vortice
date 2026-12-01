@@ -339,7 +339,7 @@ func _place_support(i: int, idx: int, id: String) -> void:
 		node.set_meta("secret", id)
 		trap_nodes[i].append(node)
 		G.sfx.play("card_place", -2.0)
-		_callout("TÁTICA BAIXADA", "%s guardou uma armadilha virada para baixo" % _who(i), Color(0.8, 0.6, 1.0))
+		_callout("TÁTICA BAIXADA", "%s guardou uma Tática virada para baixo" % _who(i), Color(0.8, 0.6, 1.0))
 		await _wait_step(1.0)
 		return
 	var node2 = await s.play_from_fan(idx, trap_pos(i, 2), flat_basis(seat_dirs[0], true))
@@ -1065,7 +1065,7 @@ func _spring_trap(i: int, id: String) -> void:
 		shake = 0.006
 	G.sfx.play("eclipse", -4.0)
 	G.sfx.play("magic", -1.0)
-	_callout("ARMADILHA!", "%s ativou %s: %s" % [_who(i), tc.n, tc.txt], Color(0.82, 0.6, 1.0))
+	_callout("TÁTICA!", "%s ativou %s: %s" % [_who(i), tc.n, tc.txt], Color(0.82, 0.6, 1.0))
 	await _wait_step(2.0)
 
 ## Your Tática's condition came true: show it and ask whether to spring it now or keep it for later.
@@ -1997,7 +1997,7 @@ func _build_ui() -> void:
 	rb.add_theme_font_size_override("normal_font_size", 21)
 	rb.add_theme_font_size_override("bold_font_size", 21)
 	rb.text = """[b][color=#7fdcff]Cristais[/color][/b]  A cada rodada você ganha mais cristais (2 na primeira, depois 3, 4... até 7). Toda carta tem custo (o losango azul).
-[b][color=#f0c35a]Sua vez[/color][/b]  Jogue [b]um Ser aberto[/b]. Depois, se sobrarem cristais, baixe [b]uma carta de apoio[/b]: Artefato (vira Relíquia), Local (muda a regra da mesa) ou [b][color=#d8b6ff]Tática[/color][/b], que fica [b]virada para baixo como armadilha[/b] (até 2) até você ativar. Quem venceu a rodada anterior joga primeiro. Sem cristais para nenhum Ser? Jogue qualquer carta virada: uma Sombra, número 0.
+[b][color=#f0c35a]Sua vez[/color][/b]  Jogue [b]um Ser aberto[/b]. Depois, se sobrarem cristais, baixe [b]uma carta de apoio[/b]: Artefato (vira Relíquia), Local (muda a regra da mesa) ou [b][color=#d8b6ff]Tática[/color][/b], que fica [b]virada para baixo[/b] (até 2) até você ativar. Quem venceu a rodada anterior joga primeiro. Sem cristais para nenhum Ser? Jogue qualquer carta virada: uma Sombra, número 0.
 [b]A rodada se resolve:[/b] as cartas aparecem → quem tem Tática com a condição cumprida pode [b]ativar[/b] → [color=#d8b6ff]efeitos[/color] mudam os números → [color=#7dff8a]caça[/color] (cada espécie caça outras duas, a caçada sai) → [color=#f0c35a]o maior número vence[/color].
 
 Quem vence leva [b]todas as cartas da mesa[/b]: cada uma vale 1 ponto. Faça %d pontos.
@@ -2172,7 +2172,7 @@ Quem vence leva [b]todas as cartas da mesa[/b]: cada uma vale 1 ponto. Faça %d 
 	tpv.add_theme_constant_override("separation", 12)
 	trap_panel.add_child(tpv)
 	var tpt = Label.new()
-	tpt.text = "Ativar sua armadilha?"
+	tpt.text = "Ativar sua Tática?"
 	tpt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tpt.add_theme_font_override("font", f_syne)
 	tpt.add_theme_font_size_override("font_size", 38)

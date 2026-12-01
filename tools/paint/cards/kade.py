@@ -12,7 +12,7 @@ cv.rim = np.array([-0.9, -0.2])
 neon_alley(cv)
 PINK = '#ff3aa8'
 pose = {
-    'head': (262, 214), 'neck': (276, 262), 'chest': (282, 320), 'pelvis': (286, 470),
+    'head': (258, 206), 'neck': (272, 266), 'chest': (282, 320), 'pelvis': (286, 470),
     'sh_r': (228, 292), 'el_r': (178, 214), 'wr_r': (168, 148),          # near arm raised, gripping the hilt
     'sh_l': (338, 300), 'el_l': (386, 366), 'wr_l': (420, 420),          # far arm swung back for balance
     'hip_r': (256, 470), 'kn_r': (176, 560), 'an_r': (120, 690),        # front leg lunging
@@ -48,7 +48,7 @@ for sgn, x0 in ((-1, 262), (1, 304)):
     lap = spline([(x0, 262), (x0 + sgn * 26, 280), (x0 + sgn * 18, 360), (x0 + sgn * 4, 330)], closed=True, n=6)
     cv.mform(cv.mask(lap), mat['coat'], round_=10, cast=0.45)
 # the head, turned toward the strike, then the near arm over the body
-f = Figure(cv, 262, 214, s=0.56, turn=-0.45, skin='tan')
+f = Figure(cv, 258, 206, s=0.68, turn=-0.45, skin='tan')
 f.neck()
 f.head(jaw=1.08)
 f.planes()

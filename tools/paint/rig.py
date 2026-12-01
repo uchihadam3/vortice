@@ -52,28 +52,50 @@ class Rig:
         m = self.mat.get(part) or self.mat.get('skin') or ('#e0a67c', '#a8634e', '#f8c9a0')
         return m
 
-    def limb(self, a, b, r0, r1, part, mid=None, rnd=None, cast=0.35, gloss=0.0, line=None):
+    def _seg(self, a, b, r0, r1, mid=None):
         j, s = self.j, self.s * self.build
-        if a not in j or b not in j:
+        pts = bulge(j[a], j[b], r0 * s, (mid or (r0 + r1) / 2 * 1.08) * s, r1 * s) if mid else capsule(j[a], j[b], r0 * s, r1 * s)
+        return self.cv.mask(pts)
+
+    def limb(self, a, b, r0, r1, part, mid=None, rnd=None, cast=0.35, gloss=0.0, line=None):
+        if a not in self.j or b not in self.j:
             return
         base, sh, li = self.col(part)
-        pts = bulge(j[a], j[b], r0 * s, (mid or (r0 + r1) / 2 * 1.08) * s, r1 * s) if mid else capsule(j[a], j[b], r0 * s, r1 * s)
-        self.cv.form(self.cv.mask(pts), base, shadow=sh, light=li, round_=(rnd or r0 * 0.9) * s, cast=cast, cast_off=(4, 6), gloss=gloss, line=line)
+        self.cv.form(self._seg(a, b, r0, r1, mid), base, shadow=sh, light=li, round_=(rnd or r0 * 0.9) * self.s, cast=cast, cast_off=(4, 6), gloss=gloss, line=line)
+
+    def chain(self, segs, part, rnd, cast=0.35, joint=None):
+        """Several segments painted as ONE continuous shape (upper arm + elbow + forearm), so a limb
+        bends smoothly instead of looking like separate puppet pieces."""
+        m = None
+        for (a, b, r0, r1, mid) in segs:
+            mm = self._seg(a, b, r0, r1, mid)
+            m = mm if m is None else np.maximum(m, mm)
+        if joint:
+            jx, jy = self.j[joint[0]]
+            m = np.maximum(m, self.cv.mask(ell(jx, jy, joint[1] * self.s * self.build, joint[1] * self.s * self.build)))
+        base, sh, li = self.col(part)
+        self.cv.form(m, base, shadow=sh, light=li, round_=rnd * self.s, cast=cast, cast_off=(4, 6))
+        return m
 
     def arm(self, side, upper=20, fore=16, wrist=10, part='sleeve', fore_part=None):
-        self.limb('sh_' + side, 'el_' + side, upper, upper * 0.82, part, mid=upper * 1.05)
-        self.limb('el_' + side, 'wr_' + side, upper * 0.8, wrist, fore_part or part, mid=fore)
+        if fore_part and fore_part != part:
+            self.limb('sh_' + side, 'el_' + side, upper, upper * 0.82, part, mid=upper * 1.05)
+            self.limb('el_' + side, 'wr_' + side, upper * 0.8, wrist, fore_part, mid=fore)
+            return
+        return self.chain([('sh_' + side, 'el_' + side, upper, upper * 0.8, upper * 1.06),
+                           ('el_' + side, 'wr_' + side, upper * 0.78, wrist, fore)], part, rnd=upper * 0.95, joint=('el_' + side, upper * 0.8))
 
     def leg(self, side, thigh=30, calf=22, ankle=12, part='pants', boot=None):
-        self.limb('hip_' + side, 'kn_' + side, thigh, thigh * 0.72, part, mid=thigh * 1.05)
-        self.limb('kn_' + side, 'an_' + side, thigh * 0.7, ankle, part, mid=calf)
+        self.chain([('hip_' + side, 'kn_' + side, thigh, thigh * 0.7, thigh * 1.05),
+                    ('kn_' + side, 'an_' + side, thigh * 0.68, ankle, calf)], part, rnd=thigh * 0.95, joint=('kn_' + side, thigh * 0.68))
         if boot and 'an_' + side in self.j:
             ax, ay = self.j['an_' + side]
             kx, ky = self.j['kn_' + side]
             d = 1 if ax >= kx else -1
-            foot = spline([(ax - 14 * self.s, ay - 22 * self.s), (ax + 12 * self.s, ay - 22 * self.s), (ax + d * 30 * self.s, ay + 6 * self.s), (ax + d * 30 * self.s, ay + 14 * self.s), (ax - 16 * self.s, ay + 14 * self.s)], closed=True, n=6)
+            sc = self.s
+            foot = spline([(ax - 14 * sc, ay - 26 * sc), (ax + 12 * sc, ay - 26 * sc), (ax + d * 34 * sc, ay + 4 * sc), (ax + d * 34 * sc, ay + 14 * sc), (ax - 16 * sc, ay + 14 * sc)], closed=True, n=6)
             base, sh, li = self.col(boot)
-            self.cv.form(self.cv.mask(foot), base, shadow=sh, light=li, round_=10 * self.s, cast=0.4)
+            self.cv.form(self.cv.mask(foot), base, shadow=sh, light=li, round_=10 * sc, cast=0.4)
 
     def torso(self, part='shirt', w_sh=1.0, w_waist=0.8, w_hip=0.9):
         """Chest from the shoulders to the pelvis: follows the spine, so it leans and twists with the pose."""

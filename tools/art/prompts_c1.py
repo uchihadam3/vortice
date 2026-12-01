@@ -1,0 +1,193 @@
+"""Coleção 1 — Porto Âmbar: one unique scene per card for the illustration generator.
+Every scene is an action, not a pose; framing, place and light change from card to card."""
+
+STYLE = ("Trading card game illustration, full-bleed painterly digital art filling the entire image edge to edge, "
+         "rich cel shading, vibrant warm palette, dramatic cinematic lighting, highly detailed, dynamic composition, "
+         "main subject in the upper two thirds of the image. ")
+END = " Correct anatomy, expressive face, well drawn hands. No text, no letters, no logo, no card frame, no border, no watermark."
+
+SPECIES = {
+    'hum': "a human",
+    'vae': "a Vael (a tall humanoid made entirely of translucent faceted cyan crystal with a glowing inner light, angular gem-like head with glowing eyes, no hair)",
+    'oss': "an Ossari (an insectoid humanoid with amber-orange chitin armour plates, big glossy compound eyes, small mandibles and antennae)",
+    'mur': "a Murk (a frog-like humanoid with moist green spotted skin, a wide mouth and big glossy golden eyes on top of the head)",
+    'pyr': "a Pyrr (a humanoid made of black obsidian volcanic rock with glowing orange lava cracks and ember eyes)",
+    'nhu': "a Nhul (a floating ethereal jellyfish-like being with a translucent violet bell for a head, glowing bioluminescent spots and long trailing tentacles)",
+}
+
+WORLD = ("Setting: the alien planet Auren, two moons in the sky (a big pale lavender moon and a small teal moon). ")
+
+SCENES = {
+    # ---------------- Humanos
+    'doran': "hum|A veteran harbour captain with a white beard, navy coat with golden epaulettes and captain's cap, braced on a wooden pier and raising a large round glowing amber energy shield against a crashing wave, coat whipping in the wind; port city at sunset with sailing ships and lanterns.",
+    'lina': "hum|A cheerful teenage girl apprentice with freckles and a messy auburn ponytail, running down a lantern-lit cobblestone street at dusk while holding up a glowing magical card that trails golden sparkles, a little satchel bouncing at her hip.",
+    'sora': "hum|A serene dark-skinned female diplomat in flowing white and teal robes with gold trim, stepping between two arguing crowds and raising a sealed scroll that radiates a calm white light, a market square with striped awnings behind.",
+    'kade': "hum|A scarred mercenary with spiky black hair and goggles on his forehead, long dark coat, lunging forward and slashing a pink energy blade in a wide glowing arc, in a rainy neon-lit alley, rain splashing.",
+    'recruta_hum': "hum|A nervous young recruit in an oversized green uniform and helmet, holding up a lantern with a trembling hand and peering into thick fog on a night dock, wooden posts and rope, eerie silhouettes in the mist.",
+    'guarda_porto': "hum|A harbour guard in a yellow oilskin rain cape planting a long spear while a lighthouse beam sweeps behind her through a storm, sea spray and rain, dramatic low angle.",
+    'sentinela': "hum|A sentinel in plate armour on top of a tall stone city wall at night, shouting and pointing toward the horizon while torches flare beside him, banners whipping in the wind.",
+    'cambista': "hum|A chubby smiling money changer behind a market stall, flipping glowing amber coins into the air and catching them, jars of gems around him, golden hour light.",
+    'marinheira': "hum|A muscular female sailor with a red bandana hauling a thick rope on the deck of a ship tilting in a storm, lightning in the sky, waves crashing over the rail.",
+    'cartografo': "hum|An old bearded cartographer with round glasses leaning over a desk covered in star maps, holding a big magnifying glass that projects glowing constellations into the air, candles and brass instruments.",
+    'contrabandista': "hum|A hooded smuggler with a sly grin sliding a wooden crate into a hidden hatch under a pier at night, a lantern held in his teeth, moonlight on the water.",
+    'arqueira': "hum|A young female archer standing on top of a ship's mast in the wind, drawing a bow with a glowing arrow aimed at the viewer, sails and ropes below her, sunset sky.",
+    'escudeiro': "hum|A loyal young squire kneeling and bracing a huge tower shield as fiery arrows rain down and burst against it, his hair blown back, sparks everywhere.",
+    'banqueira': "hum|An elegant banker woman in a dark velvet suit and pearls, standing in a vast round vault full of amber treasure, opening her arms as glowing amber coins rise into the air around her.",
+    'almirante': "hum|An admiral with a grey moustache and a bicorne hat standing on the prow of a warship cutting through huge waves, pointing his sword forward to give an order, sea foam flying.",
+    'inventora': "hum|A young inventor woman with goggles and a brass mechanical arm, tightening a bolt on a small flying clockwork drone, sparks and gears flying in her workshop, warm lamp light.",
+    'juiz': "hum|A stern tournament judge in a black and gold robe, raising a crystal scale of justice that glows, a packed card tournament arena behind him under spotlights.",
+    'mara': "hum|A charismatic tavern owner woman with a red scarf and rolled sleeves, sliding three glowing colourful drinks along a bar counter toward the viewer with a wink, a busy alien cantina behind.",
+    'yuna': "hum|A confident young female card champion in a long white coat, flinging a fan of glowing cards that fly around her in a spiral, wind in her short silver hair, a tournament stage with lights behind.",
+    'aurelion': "hum|A legendary first human champion in radiant golden armour and a crown of light, descending from the sky with a glowing sword held high, golden rays and floating cards around him, epic.",
+    # ---------------- Vael
+    'oraculo': "vae|A Vael oracle with a halo of light, floating cross-legged above a crystal pedestal and holding a sphere of white light that shows visions, prismatic rays filling a crystal temple.",
+    'sirena': "vae|A graceful Vael dancer spinning on one foot, long pink silk ribbons flowing around her, light refracting through her crystal body into rainbows on a mirrored floor.",
+    'arquiteto': "vae|A Vael architect raising both hands to lift glowing beams of light that build a crystal tower in the air above him, blueprints of light around, night sky.",
+    'eco_cristal': "vae|A tiny cute crystal creature hugging a big glowing gem in a dark cave, its body echoing ripples of light across the crystal walls.",
+    'recruta_vae': "vae|A young Vael soldier blocking a blow with a crystal shield, light shards scattering, standing on an icy plain under a green and violet aurora.",
+    'aprendiz_luz': "vae|A small Vael student running down a library corridor chasing a flying open book that sheds pages of light, floating shelves of crystal.",
+    'lapidador': "vae|A Vael gem cutter hammering a chisel into a giant raw crystal, sparks of light exploding from each strike, workshop full of cut gems.",
+    'reflexo': "vae|A figure made of shattered floating mirror shards reassembling itself mid-leap, each shard reflecting a different scene, dark void with light beams.",
+    'vigia_torre': "vae|A Vael lookout leaning out from the top of a tower of light, shielding its glowing eyes and gazing far over a crystal city at dawn.",
+    'prismatico': "vae|A multicoloured prismatic Vael warrior throwing a flying kick, its body splitting light into a rainbow trail, crystal arena.",
+    'cantora': "vae|A Vael singer with arms open, singing notes that become glowing ribbons of light floating out over a crystal amphitheatre.",
+    'estilhaco': "vae|A feral creature made of sharp crystal splinters pouncing forward on all fours, shards flying off it, cave lit by blue light.",
+    'guardiao_luz': "vae|A tall Vael guardian thrusting a spear of pure light forward, a shockwave rippling out, standing in the gate of a crystal citadel.",
+    'mestra_espelhos': "vae|A Vael sorceress surrounded by a ring of floating ornate mirrors, each mirror showing a copy of her casting a spell, swirling light.",
+    'astronomo': "vae|A Vael astronomer looking through a giant crystal telescope on a rooftop observatory, the lens projecting a galaxy into the air.",
+    'farol': "vae|A crystal giant standing waist-deep in the sea at night, a blinding pulse of light bursting from its chest like a lighthouse, ships below.",
+    'seraphel': "vae|Seraphel, the first world champion, a majestic Vael woman with huge wings of crystal spread wide, rising from a shattered stadium as cards orbit her, divine light.",
+    'quill': "vae|A wise Vael oracle writing in the air with a feather of light, glowing runes and constellations forming from the strokes, a crystal library at night.",
+    'selene': "vae|Selene Varr, the reigning world champion, a Vael made of dark smoky crystal with a starry veil, calmly holding up one card between two fingers while a storm of cards swirls behind her.",
+    'catedral': "vae|A colossal crystal golem as big as a cathedral rising from a crystal canyon, tiny figures below, clouds parting around its glowing head.",
+    # ---------------- Ossari
+    'kherra': "oss|Queen Kherra, a regal Ossari queen with a golden crown and four arms, rising from her honeycomb throne and commanding a swarm of glowing workers, amber hive hall.",
+    'tok': "oss|A small Ossari worker lifting a huge glowing green gem over her head in a mine tunnel, other workers cheering in the background.",
+    'kzik': "oss|An Ossari soldier with dark chitin leaping down from a hive ledge with a curved blade raised, wings half open, amber light.",
+    'escavadora': "oss|An Ossari digger with goggles smashing through a tunnel wall with a giant drill-claw, rocks and amber dust exploding outward.",
+    'recruta_oss': "oss|A young Ossari soldier sprinting along mine-cart rails with a spear, lanterns streaking past, sparks under its feet.",
+    'larva': "oss|A cute glowing golden larva wriggling out of a honeycomb cell, nurse workers watching tenderly, warm amber light.",
+    'zangao': "oss|An Ossari drone flying fast over the hive with buzzing translucent wings, a trail of golden pollen, motion blur.",
+    'mineira': "oss|An Ossari miner swinging a pickaxe into a glowing amber vein, a lantern on its helmet, dust and sparks flying.",
+    'obreira': "oss|A loyal Ossari worker carrying a huge honeycomb on its back up a steep spiral ramp inside the hive.",
+    'guarda_favo': "oss|An Ossari guard with a hexagonal shield blocking a doorway of the hive, glaring at the viewer, other guards behind.",
+    'tunelador': "oss|An Ossari tunneller bursting up out of the ground in an explosion of earth, claws first, at a desert surface at dusk.",
+    'cuidadora': "oss|An Ossari caretaker gently turning glowing eggs in a warm nursery chamber, soft light from the eggs on her face.",
+    'mártir': "oss|An Ossari warrior woman engulfed in blinding amber light, sacrificing herself to shield the hive behind her, wings spread.",
+    'engenheira': "oss|Tok-Ra, an Ossari engineer with goggles and a tool belt, welding a giant mining machine with sparks flying, holding plans in another hand.",
+    'broca': "oss|A living insect-machine with a spinning drill on its head boring through crystal rock, debris flying.",
+    'enxame_vivo': "oss|A huge swirling cloud of thousands of tiny golden insects forming a giant face in the sky over the hive.",
+    'general': "oss|General Thrax, a four-armed Ossari general in heavy armour, pointing a sword forward and leading a charge of soldiers through a tunnel.",
+    'sacerdotisa': "oss|An Ossari priestess swinging a golden censer, amber incense smoke forming glowing symbols in a dark temple of honeycomb.",
+    'ancia': "oss|An ancient Ossari elder with crystals growing from her shoulders, telling stories to young miners around a lantern deep in the mine.",
+    'colosso_oss': "oss|A colossal armoured beetle charging through the hive gates, smashing pillars, tiny riders on its back.",
+    # ---------------- Murk
+    'bruxa': "mur|A hooded Murk witch stirring a bubbling green orb of poison between her webbed hands, toxic vapours swirling, a dark swamp with fireflies.",
+    'gulo': "mur|Gulo the merchant, a Murk in a top hat and waistcoat, flipping open his coat to reveal glittering stolen gems with a cheeky grin, a night bazaar.",
+    'trapaceiro': "mur|A sneaky Murk trickster mid-leap over a card table, a card hidden between his fingers, coins flying, players shouting.",
+    'barao': "mur|The Baron of the Mud, a fat Murk aristocrat lounging on a throne of roots, laughing and raising a goblet of green liquid, servants bowing.",
+    'recruta_mur': "mur|A young Murk soldier with a round shield crouching in the rain on a lily pad, about to jump, determined face.",
+    'girino': "mur|A mischievous tadpole with a little bandit mask swimming away with a shiny ring in its mouth, bubbles, murky water with light shafts.",
+    'herbalista': "mur|A Murk herbalist picking glowing mushrooms in a misty swamp forest and dropping them into a basket, fireflies around.",
+    'batedor': "mur|A quick Murk pickpocket snatching a purse from a distracted noble in a crowded market, caught mid-motion.",
+    'coaxador': "mur|A giant Murk croaking so loudly that green sound waves ripple across the swamp water and bend the reeds.",
+    'lodo_vivo': "mur|A blob of living swamp mud with several curious eyes rising out of a bog, dripping, other blobs peeking.",
+    'pescador': "mur|A Murk fisherman on a small boat at night reeling in a glowing fish with a fishing rod, lantern on the bow.",
+    'feiticeira': "mur|A Murk sorceress over a huge bubbling cauldron, green flames below, casting a spell that makes the brew rise as a serpent of smoke.",
+    'receptador': "mur|A shady Murk fence behind a cluttered counter of stolen goods, sliding a glowing amulet toward the viewer with a whisper.",
+    'espectro': "mur|A ghostly Murk spirit drifting through thick swamp fog, translucent and glowing pale green, lanterns floating.",
+    'cobradora': "mur|A Murk debt collector with spectacles slamming a huge ledger on a desk and pointing at the viewer, papers flying.",
+    'rainha_lirios': "mur|The Queen of Lilies, a graceful Murk queen dancing on a giant lily pad with petals swirling around her, moonlit pond.",
+    'mirra': "mur|Mirra Tide, a professional Murk card player with a wide-brimmed hat, shuffling a deck in a waterfall of cards with a confident smirk.",
+    'grux': "mur|Grux, the First Merchant, an ancient golden Murk sitting on a mountain of treasure and cards, throwing coins into the air and laughing.",
+    'pantanoso': "mur|A giant Murk covered in moss and vines rising from the swamp like a hill, birds flying off its back.",
+    'alquimista': "mur|A Murk alchemist pouring one smoking flask into another, an explosion of green and purple smoke, lab full of bottles.",
+    # ---------------- Pyrr
+    'ignar': "pyr|Ignar the Forger, a massive Pyrr blacksmith hammering a glowing blade on an anvil, a fountain of sparks lighting his obsidian body.",
+    'brasa': "pyr|A tiny dim Pyrr ember creature carrying a small lantern through a field of grey ashes, looking for warmth, lonely.",
+    'duelista': "pyr|A Pyrr fencer leaping over a river of lava with a rapier extended, lava splashing beneath, basalt columns.",
+    'vulcanica': "pyr|A Pyrr sorceress hurling a ball of magma with one arm, her hair made of flames, a volcano erupting behind her.",
+    'recruta_pyr': "pyr|A young Pyrr soldier with a stone shield bracing against a rain of falling rocks between basalt columns.",
+    'fagulha': "pyr|A tiny living spark creature bouncing joyfully between glowing coals, leaving trails of fire.",
+    'carvoeiro': "pyr|A Pyrr coal worker shovelling glowing coal into a giant furnace, his body glowing brighter from the heat.",
+    'martelo': "pyr|A Pyrr warrior swinging a giant basalt hammer down onto the ground, the impact cracking the earth open with lava.",
+    'aprendiz_forja': "pyr|A young Pyrr apprentice pumping a huge bellows, flames roaring up in the forge, master watching behind.",
+    'lava_viva': "pyr|A serpent made of living lava coiling out of a volcanic vent, mouth open, dripping molten rock.",
+    'golem': "pyr|An obsidian golem with fiery cracks punching through a stone wall, debris flying.",
+    'incendiaria': "pyr|A young Pyrr woman with wild flaming hair spinning in a whirl of fire, laughing.",
+    'demolidor': "pyr|A huge Pyrr brute toppling a stone tower with his shoulder, rubble and dust everywhere.",
+    'fornalha': "pyr|A walking furnace creature with stubby legs, flames pouring from its open belly door, stomping through a forge town.",
+    'kaelos': "pyr|Kaelos, the number two player in the world, a Pyrr duelist wreathed in blue flames, holding a burning card up, arena lights.",
+    'fenix': "pyr|A phoenix of fire and ash rising from a pile of cinders, wings spread wide, embers swirling, reborn.",
+    'titan': "pyr|A Pyrr titan emerging from the crater of a volcano, lava pouring off its shoulders, tiny city below.",
+    'ignis': "pyr|Ignis, a proud Pyrr duelist with a red cape, throwing a card that bursts into flame mid-air, smug grin.",
+    'ferreira': "pyr|A Pyrr rune smith engraving glowing runes onto a shield with a burning chisel, runes floating up.",
+    'magmor': "pyr|Magmor the Untameable, a colossal dragon of magma and obsidian roaring and spreading burning wings over an erupting volcano.",
+    # ---------------- Nhul
+    'medusa': "nhu|A violet Nhul jellyfish drifting in front of a black eclipse in the void, its tentacles glowing, stars around.",
+    'vidente': "nhu|A Nhul seer gazing into an orb that shows a glowing card, tentacles wrapped around the orb, a dark observatory.",
+    'sonhador': "nhu|A sleeping Nhul floating among giant dream bubbles, each bubble showing a different memory, soft pastel void.",
+    'leviata': "nhu|A colossal crowned Nhul leviathan rising from a dark abyss, tiny ships in its glow, epic scale.",
+    'recruta_nhu': "nhu|A small Nhul recruit holding a little lantern and bravely facing a giant shadow in the void.",
+    'bolha': "nhu|A wandering bubble creature with one big curious eye floating through a field of stars.",
+    'sombra': "nhu|A living shadow with two glowing eyes sliding along a wall toward an unaware card player, eerie.",
+    'mensageira': "nhu|A Nhul messenger gliding through space carrying a bundle of glowing star cards in its tentacles.",
+    'tentaculo': "nhu|A giant tentacle bursting out of a violet portal and grabbing a falling card.",
+    'eclipse_menor': "nhu|A Nhul herald ringing a dark bell, rings of shadow spreading out and darkening the sun.",
+    'silente': "nhu|A Nhul monk meditating with eyes closed, everything around it frozen in silence, dust motes hanging in the air.",
+    'nebulosa': "nhu|A nebula cloud with a gentle face formed in its stars, swirling colours.",
+    'ilusionista': "nhu|A Nhul illusionist in a starry top hat pulling a flock of glowing birds out of the hat, on a stage.",
+    'devoradora': "nhu|A Nhul creature sucking the light out of the stars into its open bell, the sky darkening.",
+    'velamina': "nhu|Velâmina, a Nhul barmaid seer with a crown of mist, pouring a glowing drink that turns into a vision of the future.",
+    'nyxthal': "nhu|Nyx'thal, an ancient Nhul champion wrapped in silence, a single raised tentacle stopping a storm of cards mid-air.",
+    'portal': "nhu|A Nhul guardian standing before a huge violet portal, tentacles raised to hold it open, wind pulling at everything.",
+    'estrela_morta': "nhu|A dead dark star with a pale ring around it, tiny Nhul mourning around it in the void.",
+    'ordem': "nhu|A hooded agent of a secret order with an eclipse symbol, stepping out of the shadows of an alley holding a sealed card.",
+    'abissal': "nhu|A gigantic abyssal creature of the void opening a mouth full of stars, tiny explorers in front of it.",
+}
+
+# Support cards: objects, places and moments
+SUPPORT = {
+    't_rede': "A glowing golden net of light falling over a battlefield of cards, stopping every creature in place, peaceful light.",
+    't_refugio': "A small creature diving into a glowing hidden shelter under a tree root as a hunter's claw just misses it.",
+    't_reforco': "A fist of light slamming down on a card on a table, a burst of power and runes, energy shockwave.",
+    't_cilada': "A hidden spiked trap snapping shut in tall grass, a startled creature leaping away, dust and leaves flying.",
+    't_retirada': "A hooded figure vanishing in a puff of smoke while running away down an alley, cards scattering.",
+    't_contra': "Two blades clashing at the moment of impact, a shockwave of sparks, one hunter and one prey both thrown back.",
+    't_eclipse': "A sudden eclipse darkening a busy market, people looking up in awe, violet light.",
+    't_furto': "A hand pulling cards out of a hole in someone's coat pocket, coins falling, close-up, dramatic light.",
+    't_tempestade': "A storm of flying crystal shards smashing ancient relics on pedestals, lightning.",
+    't_espelho': "A magic mirror reflecting a giant monster's image onto a small creature in front of it, making it look huge.",
+    't_emboscada': "Silhouettes jumping out of tall reeds at night to ambush travellers on a path, moonlight.",
+    't_barreira': "A dome of glowing hexagonal energy protecting a small creature from claws striking from all sides.",
+    't_nevoa': "A thick toxic green fog rolling over a swamp village, creatures coughing and fleeing.",
+    't_dobro': "Two hands slamming a stack of glowing amber coins on a gambling table, doubled coins splashing, tense players.",
+    't_maldicao': "A cursed violet seal stamped over a crowd of cards, silencing them, ghostly chains.",
+    't_empate': "A giant hand made of swirling vortex energy catching two falling cards at the exact same time.",
+    't_sabotagem': "A saboteur cutting the chains of a floating relic so it falls and cracks, sparks.",
+    't_presa': "A predator's eyes glowing in the dark jungle as it locks on to prey, primal, close-up.",
+    'a_muralha': "The great stone wall of Porto Âmbar glowing with protective amber runes at sunset, guards on top, sea behind.",
+    'a_prisma': "An eternal crystal prism floating above a pedestal and splitting light into a rainbow across a crystal temple.",
+    'a_favo': "A royal golden honeycomb dripping with glowing amber nectar on an ornate stand in the hive throne room.",
+    'a_caldeirao': "A huge bubbling cauldron of green swamp brew with frog faces carved on it, steam swirling.",
+    'a_bigorna': "The legendary anvil of Ignar glowing red hot with runes, a hammer resting on it, sparks in a dark forge.",
+    'a_lente': "A mysterious lens of the void floating in space, through it you see the hidden cards of every player.",
+    'a_ampulheta': "An ornate amber hourglass whose falling sand is made of glowing crystals, time ripples around it.",
+    'a_amuleto': "A lucky amulet with a four-pointed star gem glowing on a chain, coins and cards falling around it.",
+    'l_cais': "The busy docks of Porto Âmbar at golden hour, ships unloading crates, merchants and many species, gulls.",
+    'l_pantano': "A poisonous swamp with glowing green pools, twisted trees and toxic mist, eerie beauty.",
+    'l_vulcao': "The mouth of an active volcano with rivers of lava, ash sky and a narrow stone bridge across.",
+    'l_vazio': "An eternal night: a city under a permanent black eclipse, lanterns glowing violet, stars visible at noon.",
+}
+
+def prompt(card_id):
+    if card_id in SUPPORT:
+        return STYLE + WORLD + SUPPORT[card_id] + END
+    sp, scene = SCENES[card_id].split('|', 1)
+    return STYLE + WORLD + "The character is " + SPECIES[sp] + ". " + scene + END
+
+if __name__ == '__main__':
+    import sys, json
+    ids = sys.argv[1:] or list(SCENES) + list(SUPPORT)
+    for i in ids:
+        print(i, '\t', prompt(i))

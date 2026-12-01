@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Hugging_Face__gr2_z_image_turbo_generate",
+      "mcp__Hugging_Face__gr1_z_image_turbo_mcp_generate"
+    ]
+  }
+}
